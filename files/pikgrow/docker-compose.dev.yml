@@ -1,0 +1,66 @@
+version: '3.9'
+
+# ─── Docker Compose pour développement LOCAL ──────────────────
+# Usage : docker compose -f docker-compose.dev.yml up
+#
+# Différences vs production :
+#   - Pas de Nginx / pas de SSL
+#   - API accessible directement sur localhost:8000
+#   - Frontend servi sur localhost:5500 (Live Server ou similar)
+#   - Hot-reload activé sur le backend (--reload)
+#   - Logs plus verbeux
+
+services:
+
+  db:
+    image: postgres:16-alpine
+    container_name: pikgrow_db_dev
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: pikgrow
+      POSTGRES_USER: pikgrow
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-devpassword}
+    volumes:
+      - postgres_dev_data:/var/lib/postgresql/data
+    ports:
+      - "5432:5432"     # Accessible depuis DBeaver, TablePlus, etc.
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U pikgrow"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: pikgrow_api_dev
+    restart: unless-stopped
+    environment:
+      DATABASE_URL: postgresql+asyncpg://pikgrow:${DB_PASSWORD:-devpassword}@db:5432/pikgrow
+      SECRET_KEY: ${SECRET_KEY:-dev_secret_key_change_in_production_32chars}
+      ENVIRONMENT: development
+    volumes:
+      - ./backend:/app       # Hot-reload : les modifs sont prises en compte immédiatement
+    ports:
+      - "8000:8000"          # API dispo sur http://localhost:8000
+    depends_on:
+      db:
+        condition: service_healthy
+    command: uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload --log-level debug
+
+  # Adminer : interface web légère pour explorer PostgreSQL
+  adminer:
+    image: adminer:latest
+    container_name: pikgrow_adminer
+    restart: unless-stopped
+    ports:
+      - "8080:8080"          # http://localhost:8080
+    depends_on:
+      - db
+    environment:
+      ADMINER_DEFAULT_SERVER: db
+      ADMINER_DESIGN: dracula
+
+volumes:
+  postgres_dev_data:

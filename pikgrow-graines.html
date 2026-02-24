@@ -1,0 +1,911 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Pik&Grow — Gestion des Graines</title>
+<link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg:#0a0c0f; --bg2:#0f1215; --bg3:#141820;
+    --card:#131820; --card2:#1a2030;
+    --border:#1e2840; --border2:#253050;
+    --green:#00e676; --green2:#00c853;
+    --green-dim:rgba(0,230,118,0.10);
+    --green-glow:rgba(0,230,118,0.25);
+    --teal:#00bcd4; --amber:#ffab00;
+    --red:#ff5252; --purple:#7c4dff;
+    --text:#e0e8f0; --text2:#8a9ab0; --text3:#4a5a70;
+    --mono:'Space Mono',monospace;
+    --sans:'DM Sans',sans-serif;
+  }
+  *{margin:0;padding:0;box-sizing:border-box;}
+  body{background:var(--bg);color:var(--text);font-family:var(--sans);min-height:100vh;}
+  ::-webkit-scrollbar{width:4px;height:4px;}
+  ::-webkit-scrollbar-track{background:var(--bg2);}
+  ::-webkit-scrollbar-thumb{background:var(--border2);border-radius:2px;}
+
+  /* ===== LAYOUT ===== */
+  .app{display:flex;min-height:100vh;}
+  .sidebar{
+    width:220px;min-height:100vh;background:var(--bg2);
+    border-right:1px solid var(--border);
+    display:flex;flex-direction:column;
+    position:fixed;top:0;left:0;z-index:100;
+  }
+  .logo{padding:22px 20px 18px;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:10px;}
+  .logo-icon{width:34px;height:34px;background:var(--green);border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:18px;flex-shrink:0;box-shadow:0 0 16px var(--green-glow);}
+  .logo-text{font-family:var(--mono);font-size:15px;font-weight:700;color:#fff;letter-spacing:-0.5px;}
+  .logo-sub{font-size:9px;color:var(--text3);letter-spacing:2px;text-transform:uppercase;font-family:var(--mono);}
+  .nav{padding:12px 0;flex:1;}
+  .nav-section{padding:16px 14px 6px;font-size:9px;color:var(--text3);letter-spacing:2px;text-transform:uppercase;font-family:var(--mono);}
+  .nav-item{display:flex;align-items:center;gap:10px;padding:9px 20px;cursor:pointer;font-size:13px;color:var(--text2);transition:all 0.15s;border-left:2px solid transparent;}
+  .nav-item:hover{color:var(--text);background:rgba(0,230,118,0.04);}
+  .nav-item.active{color:var(--green);background:var(--green-dim);border-left-color:var(--green);}
+  .nav-item .icon{font-size:16px;width:20px;text-align:center;}
+  .nav-badge{margin-left:auto;background:var(--amber);color:#000;font-size:9px;font-weight:700;padding:1px 5px;border-radius:10px;font-family:var(--mono);}
+  .nav-badge.green{background:var(--green);}
+  .sidebar-footer{padding:14px 20px;border-top:1px solid var(--border);}
+  .version{font-family:var(--mono);font-size:10px;color:var(--text3);}
+
+  .main{margin-left:220px;flex:1;padding:24px 28px;}
+
+  /* ===== TOPBAR ===== */
+  .topbar{display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:20px;}
+  .page-title{font-family:var(--mono);font-size:20px;font-weight:700;color:#fff;}
+  .page-sub{font-size:12px;color:var(--text3);margin-top:2px;}
+  .btn-primary{background:var(--green);color:#000;border:none;border-radius:6px;padding:9px 18px;font-family:var(--mono);font-size:11px;font-weight:700;cursor:pointer;letter-spacing:0.5px;transition:all 0.15s;white-space:nowrap;}
+  .btn-primary:hover{background:var(--green2);box-shadow:0 0 16px var(--green-glow);}
+  .btn-secondary{background:transparent;color:var(--text2);border:1px solid var(--border2);border-radius:6px;padding:8px 14px;font-family:var(--mono);font-size:11px;cursor:pointer;transition:all 0.15s;}
+  .btn-secondary:hover{border-color:var(--green);color:var(--green);}
+
+  /* ===== KPI ROW ===== */
+  .kpi-row{display:grid;grid-template-columns:repeat(5,1fr);gap:12px;margin-bottom:20px;}
+  .kpi{background:var(--card);border:1px solid var(--border);border-radius:10px;padding:14px 16px;}
+  .kpi-label{font-size:9px;color:var(--text3);text-transform:uppercase;letter-spacing:1.5px;font-family:var(--mono);margin-bottom:6px;}
+  .kpi-val{font-family:var(--mono);font-size:22px;font-weight:700;color:#fff;line-height:1;}
+  .kpi-val .unit{font-size:12px;color:var(--text2);margin-left:3px;font-weight:400;}
+  .kpi-sub{font-size:11px;color:var(--text3);margin-top:5px;}
+  .accent-bar{height:2px;border-radius:1px;margin-top:10px;}
+  .accent-bar.green{background:linear-gradient(90deg,var(--green),transparent);}
+  .accent-bar.amber{background:linear-gradient(90deg,var(--amber),transparent);}
+  .accent-bar.purple{background:linear-gradient(90deg,var(--purple),transparent);}
+  .accent-bar.red{background:linear-gradient(90deg,var(--red),transparent);}
+  .accent-bar.teal{background:linear-gradient(90deg,var(--teal),transparent);}
+
+  /* ===== FILTERS BAR ===== */
+  .filters-bar{
+    background:var(--card);border:1px solid var(--border);
+    border-radius:10px;padding:14px 16px;margin-bottom:16px;
+    display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end;
+  }
+  .filter-group{display:flex;flex-direction:column;gap:4px;min-width:130px;}
+  .filter-group.wide{min-width:200px;flex:1;}
+  .filter-label{font-family:var(--mono);font-size:9px;color:var(--text3);text-transform:uppercase;letter-spacing:1px;}
+  .filter-input, .filter-select{
+    background:var(--bg3);border:1px solid var(--border);
+    border-radius:5px;padding:7px 10px;
+    color:var(--text);font-family:var(--sans);font-size:12px;
+    outline:none;transition:border-color 0.15s;
+    width:100%;
+  }
+  .filter-input:focus,.filter-select:focus{border-color:var(--green);}
+  .filter-select option{background:var(--bg3);}
+  .filter-range{display:flex;gap:5px;align-items:center;}
+  .filter-range input{width:60px;}
+  .filter-range span{color:var(--text3);font-size:11px;}
+  .filters-actions{display:flex;gap:8px;align-items:flex-end;margin-left:auto;}
+  .filter-count{font-family:var(--mono);font-size:11px;color:var(--text3);padding:8px 0;}
+
+  /* ===== TABLE ===== */
+  .table-wrap{background:var(--card);border:1px solid var(--border);border-radius:10px;overflow:hidden;}
+  .table-header{display:flex;align-items:center;justify-content:space-between;padding:14px 16px;border-bottom:1px solid var(--border);}
+  .table-title{font-family:var(--mono);font-size:11px;color:var(--text2);text-transform:uppercase;letter-spacing:1.5px;}
+  .table-actions{display:flex;gap:8px;align-items:center;}
+  .sort-label{font-size:10px;color:var(--text3);}
+
+  .scroll-x{overflow-x:auto;}
+  table{width:100%;border-collapse:collapse;min-width:1000px;}
+  thead th{
+    font-family:var(--mono);font-size:9px;color:var(--text3);
+    text-transform:uppercase;letter-spacing:1.2px;
+    padding:10px 12px;text-align:left;
+    border-bottom:1px solid var(--border);
+    white-space:nowrap;cursor:pointer;
+    user-select:none;position:sticky;top:0;background:var(--card);z-index:1;
+  }
+  thead th:hover{color:var(--text2);}
+  thead th.sorted{color:var(--green);}
+  thead th .sort-arrow{margin-left:4px;opacity:0.5;}
+  thead th.sorted .sort-arrow{opacity:1;}
+  tbody tr{transition:background 0.1s;}
+  tbody tr:hover td{background:rgba(0,230,118,0.025);}
+  tbody tr.stock-zero td{opacity:0.45;}
+  tbody tr.stock-zero td.td-var{opacity:1;}
+  tbody td{
+    padding:9px 12px;font-size:12px;
+    border-bottom:1px solid rgba(30,40,64,0.5);
+    vertical-align:middle;
+    white-space:nowrap;
+  }
+  tbody tr:last-child td{border-bottom:none;}
+
+  /* TD TYPES */
+  .td-mono{font-family:var(--mono);}
+  .td-green{color:var(--green);font-family:var(--mono);}
+  .td-amber{color:var(--amber);font-family:var(--mono);}
+  .td-teal{color:var(--teal);font-family:var(--mono);}
+  .td-dim{color:var(--text3);}
+  .td-red{color:var(--red);font-family:var(--mono);}
+  .td-var{max-width:200px;overflow:hidden;text-overflow:ellipsis;font-weight:500;}
+  .td-cross{max-width:220px;overflow:hidden;text-overflow:ellipsis;color:var(--text3);font-size:11px;}
+
+  /* BADGES */
+  .badge{display:inline-block;font-family:var(--mono);font-size:9px;padding:2px 7px;border-radius:3px;white-space:nowrap;}
+  .badge.reg{background:rgba(124,77,255,0.12);color:var(--purple);border:1px solid rgba(124,77,255,0.2);}
+  .badge.fem{background:rgba(255,82,82,0.1);color:var(--red);border:1px solid rgba(255,82,82,0.2);}
+  .badge.nonrecu{background:rgba(255,171,0,0.1);color:var(--amber);border:1px solid rgba(255,171,0,0.2);}
+  .badge.cw{background:rgba(0,188,212,0.1);color:var(--teal);border:1px solid rgba(0,188,212,0.2);}
+
+  /* AGE COLOR */
+  .age-ok{color:var(--green);}
+  .age-mid{color:var(--amber);}
+  .age-old{color:var(--red);}
+
+  /* STOCK QTY */
+  .stock-chip{
+    display:inline-flex;align-items:center;justify-content:center;
+    font-family:var(--mono);font-size:11px;font-weight:700;
+    min-width:28px;height:22px;border-radius:4px;padding:0 6px;
+  }
+  .stock-chip.high{background:rgba(0,230,118,0.12);color:var(--green);border:1px solid rgba(0,230,118,0.2);}
+  .stock-chip.mid{background:rgba(255,171,0,0.1);color:var(--amber);border:1px solid rgba(255,171,0,0.2);}
+  .stock-chip.low{background:rgba(255,82,82,0.1);color:var(--red);border:1px solid rgba(255,82,82,0.2);}
+  .stock-chip.zero{background:rgba(74,90,112,0.2);color:var(--text3);border:1px solid rgba(74,90,112,0.3);}
+  .stock-chip.nonrecu{background:rgba(255,171,0,0.1);color:var(--amber);border:1px solid rgba(255,171,0,0.2);}
+
+  /* FLO BAR */
+  .flo-cell{display:flex;align-items:center;gap:6px;}
+  .flo-text{font-family:var(--mono);font-size:10px;white-space:nowrap;}
+  .flo-mini{width:40px;height:3px;background:var(--border);border-radius:2px;flex-shrink:0;}
+  .flo-fill{height:100%;border-radius:2px;background:var(--amber);}
+
+  /* PAGINATION */
+  .pagination{display:flex;align-items:center;gap:6px;padding:12px 16px;border-top:1px solid var(--border);}
+  .page-btn{
+    background:var(--bg3);border:1px solid var(--border);border-radius:4px;
+    padding:5px 10px;font-family:var(--mono);font-size:10px;color:var(--text2);
+    cursor:pointer;transition:all 0.15s;min-width:32px;text-align:center;
+  }
+  .page-btn:hover{border-color:var(--green);color:var(--green);}
+  .page-btn.active{background:var(--green-dim);border-color:var(--green);color:var(--green);}
+  .page-btn:disabled{opacity:0.3;cursor:default;}
+  .page-info{font-family:var(--mono);font-size:10px;color:var(--text3);margin:0 8px;}
+  .per-page{display:flex;align-items:center;gap:6px;margin-left:auto;font-family:var(--mono);font-size:10px;color:var(--text3);}
+  .per-page select{background:var(--bg3);border:1px solid var(--border);border-radius:4px;padding:4px 6px;color:var(--text2);font-family:var(--mono);font-size:10px;}
+
+  /* ===== MODAL ===== */
+  .modal-overlay{
+    position:fixed;inset:0;background:rgba(0,0,0,0.7);
+    backdrop-filter:blur(4px);z-index:1000;
+    display:flex;align-items:center;justify-content:center;
+    opacity:0;pointer-events:none;transition:opacity 0.2s;
+  }
+  .modal-overlay.open{opacity:1;pointer-events:all;}
+  .modal{
+    background:var(--bg2);border:1px solid var(--border2);
+    border-radius:14px;width:680px;max-width:95vw;max-height:90vh;
+    overflow-y:auto;position:relative;
+    transform:translateY(20px);transition:transform 0.2s;
+  }
+  .modal-overlay.open .modal{transform:translateY(0);}
+  .modal-header{
+    padding:20px 24px 16px;border-bottom:1px solid var(--border);
+    display:flex;align-items:center;justify-content:space-between;
+    position:sticky;top:0;background:var(--bg2);z-index:1;
+  }
+  .modal-title{font-family:var(--mono);font-size:15px;font-weight:700;color:#fff;}
+  .modal-sub{font-size:11px;color:var(--text3);margin-top:3px;}
+  .modal-close{
+    background:none;border:1px solid var(--border);border-radius:6px;
+    color:var(--text3);font-size:18px;cursor:pointer;
+    width:32px;height:32px;display:flex;align-items:center;justify-content:center;
+    transition:all 0.15s;
+  }
+  .modal-close:hover{border-color:var(--red);color:var(--red);}
+  .modal-body{padding:20px 24px;}
+  .modal-footer{
+    padding:16px 24px;border-top:1px solid var(--border);
+    display:flex;align-items:center;justify-content:flex-end;gap:10px;
+    position:sticky;bottom:0;background:var(--bg2);
+  }
+
+  /* FORM */
+  .form-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;}
+  .form-grid.cols3{grid-template-columns:1fr 1fr 1fr;}
+  .form-field{display:flex;flex-direction:column;gap:5px;}
+  .form-field.full{grid-column:1/-1;}
+  .form-label{font-family:var(--mono);font-size:9px;color:var(--text3);text-transform:uppercase;letter-spacing:1px;}
+  .form-label .required{color:var(--red);}
+  .form-input,.form-select,.form-textarea{
+    background:var(--bg3);border:1px solid var(--border);
+    border-radius:6px;padding:9px 12px;
+    color:var(--text);font-family:var(--sans);font-size:13px;
+    outline:none;transition:border-color 0.15s;width:100%;
+  }
+  .form-input:focus,.form-select:focus,.form-textarea:focus{border-color:var(--green);box-shadow:0 0 0 2px rgba(0,230,118,0.08);}
+  .form-textarea{resize:vertical;min-height:60px;}
+  .form-select option{background:var(--bg3);}
+  .form-hint{font-size:11px;color:var(--text3);margin-top:2px;}
+  .form-row{display:flex;gap:10px;}
+  .form-row .form-field{flex:1;}
+
+  /* Computed preview */
+  .computed-preview{
+    background:var(--bg3);border:1px solid var(--border);
+    border-radius:6px;padding:12px 14px;margin-top:4px;
+    display:flex;gap:20px;
+  }
+  .cp-item{display:flex;flex-direction:column;gap:2px;}
+  .cp-label{font-size:9px;color:var(--text3);font-family:var(--mono);text-transform:uppercase;letter-spacing:1px;}
+  .cp-val{font-family:var(--mono);font-size:16px;color:var(--green);font-weight:700;}
+
+  /* Section divider in modal */
+  .form-section-title{
+    font-family:var(--mono);font-size:9px;color:var(--green);
+    text-transform:uppercase;letter-spacing:2px;
+    padding:12px 0 4px;border-top:1px solid var(--border);margin-top:4px;
+  }
+  .form-section-title:first-child{border-top:none;padding-top:0;}
+
+  /* Autocomplete list */
+  .autocomplete-wrap{position:relative;}
+  .autocomplete-list{
+    position:absolute;top:100%;left:0;right:0;z-index:100;
+    background:var(--card2);border:1px solid var(--border2);border-radius:6px;
+    max-height:160px;overflow-y:auto;margin-top:2px;display:none;
+  }
+  .autocomplete-list.open{display:block;}
+  .ac-item{padding:8px 12px;font-size:12px;cursor:pointer;transition:background 0.1s;}
+  .ac-item:hover{background:var(--green-dim);color:var(--green);}
+  .ac-item .ac-sub{font-size:10px;color:var(--text3);}
+
+  /* Notification toast */
+  .toast{
+    position:fixed;bottom:24px;right:24px;z-index:9999;
+    background:var(--card2);border:1px solid var(--green);border-radius:8px;
+    padding:12px 18px;font-family:var(--mono);font-size:12px;color:var(--green);
+    box-shadow:0 0 20px var(--green-glow);
+    transform:translateY(80px);opacity:0;transition:all 0.3s;
+    pointer-events:none;
+  }
+  .toast.show{transform:translateY(0);opacity:1;}
+
+  /* Tooltip for td-cross */
+  td[title]{cursor:help;}
+</style>
+</head>
+<body>
+<div class="app">
+
+<!-- SIDEBAR -->
+<nav class="sidebar">
+  <div class="logo">
+    <div class="logo-icon">🌿</div>
+    <div>
+      <div class="logo-text">Pik&Grow</div>
+      <div class="logo-sub">v2.6.1</div>
+    </div>
+  </div>
+  <div class="nav">
+    <div class="nav-section">Principal</div>
+    <div class="nav-item"><span class="icon">📊</span> Dashboard</div>
+    <div class="nav-item"><span class="icon">🌱</span> Cultures <span class="nav-badge green">EN COURS</span></div>
+    <div class="nav-item"><span class="icon">📅</span> Calendrier</div>
+    <div class="nav-section">Stocks</div>
+    <div class="nav-item"><span class="icon">🏺</span> Stock Fleurs</div>
+    <div class="nav-item active"><span class="icon">🫘</span> Graines <span class="nav-badge">715</span></div>
+    <div class="nav-section">Production</div>
+    <div class="nav-item"><span class="icon">💎</span> Extractions</div>
+    <div class="nav-item"><span class="icon">📜</span> Historique</div>
+    <div class="nav-section">Avancé</div>
+    <div class="nav-item"><span class="icon">🧬</span> Breeding</div>
+    <div class="nav-item"><span class="icon">🔧</span> Matériel</div>
+    <div class="nav-item"><span class="icon">💰</span> Rentabilité</div>
+  </div>
+  <div class="sidebar-footer"><div class="version">Pik&Grow © 2026</div></div>
+</nav>
+
+<!-- MAIN -->
+<main class="main">
+  <div class="topbar">
+    <div>
+      <div class="page-title">Stock Graines</div>
+      <div class="page-sub">Catalogue complet · 119 références · 24 breeders</div>
+    </div>
+    <div style="display:flex;gap:10px">
+      <button class="btn-secondary" onclick="exportVisible()">⬇ Export CSV</button>
+      <button class="btn-primary" onclick="openModal()">+ Ajouter un pack</button>
+    </div>
+  </div>
+
+  <!-- KPIs -->
+  <div class="kpi-row">
+    <div class="kpi">
+      <div class="kpi-label">Graines en stock</div>
+      <div class="kpi-val" id="kpi-stock">715</div>
+      <div class="kpi-sub" id="kpi-refs">119 références</div>
+      <div class="accent-bar green"></div>
+    </div>
+    <div class="kpi">
+      <div class="kpi-label">Régulières</div>
+      <div class="kpi-val">479</div>
+      <div class="kpi-sub">67% du stock</div>
+      <div class="accent-bar purple"></div>
+    </div>
+    <div class="kpi">
+      <div class="kpi-label">Féminisées</div>
+      <div class="kpi-val">236</div>
+      <div class="kpi-sub">33% du stock</div>
+      <div class="accent-bar red"></div>
+    </div>
+    <div class="kpi">
+      <div class="kpi-label">Valeur stock</div>
+      <div class="kpi-val">2 469<span class="unit">€</span></div>
+      <div class="kpi-sub">Prix moy : 3.45€/graine</div>
+      <div class="accent-bar amber"></div>
+    </div>
+    <div class="kpi">
+      <div class="kpi-label">Breeders</div>
+      <div class="kpi-val">24</div>
+      <div class="kpi-sub">dont 2 custom [CW]</div>
+      <div class="accent-bar teal"></div>
+    </div>
+  </div>
+
+  <!-- FILTERS -->
+  <div class="filters-bar">
+    <div class="filter-group wide">
+      <div class="filter-label">🔍 Recherche</div>
+      <input class="filter-input" type="text" id="f-search" placeholder="Variété, breeder, croisement..." oninput="applyFilters()">
+    </div>
+    <div class="filter-group">
+      <div class="filter-label">Breeder</div>
+      <select class="filter-select" id="f-breeder" onchange="applyFilters()">
+        <option value="">Tous</option>
+      </select>
+    </div>
+    <div class="filter-group">
+      <div class="filter-label">Sexe</div>
+      <select class="filter-select" id="f-sexe" onchange="applyFilters()">
+        <option value="">Tous</option>
+        <option value="Régulière">Régulière</option>
+        <option value="Féminisée">Féminisée</option>
+      </select>
+    </div>
+    <div class="filter-group">
+      <div class="filter-label">Flo (jours)</div>
+      <div class="filter-range">
+        <input class="filter-input" type="number" id="f-flo-min" placeholder="45" oninput="applyFilters()" style="width:58px">
+        <span>→</span>
+        <input class="filter-input" type="number" id="f-flo-max" placeholder="80" oninput="applyFilters()" style="width:58px">
+      </div>
+    </div>
+    <div class="filter-group">
+      <div class="filter-label">Prix/graine (€)</div>
+      <div class="filter-range">
+        <input class="filter-input" type="number" id="f-prix-min" placeholder="0" oninput="applyFilters()" step="0.5" style="width:58px">
+        <span>→</span>
+        <input class="filter-input" type="number" id="f-prix-max" placeholder="20" oninput="applyFilters()" step="0.5" style="width:58px">
+      </div>
+    </div>
+    <div class="filter-group">
+      <div class="filter-label">Stock min</div>
+      <select class="filter-select" id="f-stock" onchange="applyFilters()">
+        <option value="">Tous</option>
+        <option value="1">Stock > 0</option>
+        <option value="3">Stock ≥ 3</option>
+        <option value="5">Stock ≥ 5</option>
+        <option value="10">Stock ≥ 10</option>
+      </select>
+    </div>
+    <div class="filters-actions">
+      <span class="filter-count" id="filter-count">119 résultats</span>
+      <button class="btn-secondary" onclick="resetFilters()">✕ Reset</button>
+    </div>
+  </div>
+
+  <!-- TABLE -->
+  <div class="table-wrap">
+    <div class="table-header">
+      <div class="table-title">
+        <span style="display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--green);box-shadow:0 0 8px var(--green);margin-right:8px;vertical-align:middle"></span>
+        Catalogue
+      </div>
+      <div class="table-actions">
+        <span class="sort-label">Tri : <span id="sort-label-text">Breeder</span></span>
+      </div>
+    </div>
+    <div class="scroll-x">
+      <table id="seed-table">
+        <thead>
+          <tr>
+            <th onclick="sortBy('breeder')" class="sorted">Breeder <span class="sort-arrow">↕</span></th>
+            <th onclick="sortBy('variete')">Variété <span class="sort-arrow">↕</span></th>
+            <th onclick="sortBy('croisement')">Croisement <span class="sort-arrow">↕</span></th>
+            <th onclick="sortBy('sexe')">Sexe <span class="sort-arrow">↕</span></th>
+            <th onclick="sortBy('flo_min')">Flo (j) <span class="sort-arrow">↕</span></th>
+            <th onclick="sortBy('prix_achat')">Pack <span class="sort-arrow">↕</span></th>
+            <th onclick="sortBy('prix_graine')">€/graine <span class="sort-arrow">↕</span></th>
+            <th onclick="sortBy('stock')">Stock <span class="sort-arrow">↕</span></th>
+            <th onclick="sortBy('date_achat')">Date achat <span class="sort-arrow">↕</span></th>
+            <th onclick="sortBy('jours_stock')">En stock depuis <span class="sort-arrow">↕</span></th>
+          </tr>
+        </thead>
+        <tbody id="seed-tbody"></tbody>
+      </table>
+    </div>
+    <div class="pagination">
+      <button class="page-btn" id="btn-prev" onclick="changePage(-1)">←</button>
+      <div id="page-buttons"></div>
+      <button class="page-btn" id="btn-next" onclick="changePage(1)">→</button>
+      <span class="page-info" id="page-info"></span>
+      <div class="per-page">
+        Par page:
+        <select onchange="perPage=+this.value;currentPage=1;renderTable()">
+          <option value="25">25</option>
+          <option value="50" selected>50</option>
+          <option value="100">100</option>
+        </select>
+      </div>
+    </div>
+  </div>
+</main>
+</div>
+
+<!-- ===== MODAL AJOUT PACK ===== -->
+<div class="modal-overlay" id="modal-overlay" onclick="closeModalOnBg(event)">
+  <div class="modal">
+    <div class="modal-header">
+      <div>
+        <div class="modal-title">+ Ajouter un pack de graines</div>
+        <div class="modal-sub">Tous les champs marqués * sont obligatoires</div>
+      </div>
+      <button class="modal-close" onclick="closeModal()">✕</button>
+    </div>
+    <div class="modal-body">
+
+      <!-- SECTION IDENTITÉ -->
+      <div class="form-section-title">🌿 Identité de la variété</div>
+      <div class="form-grid">
+        <div class="form-field">
+          <label class="form-label">Breeder <span class="required">*</span></label>
+          <div class="autocomplete-wrap">
+            <input class="form-input" id="m-breeder" type="text" placeholder="ex: Silent Seeds" oninput="acBreeder(this.value)" autocomplete="off">
+            <div class="autocomplete-list" id="ac-breeder"></div>
+          </div>
+        </div>
+        <div class="form-field">
+          <label class="form-label">Variété <span class="required">*</span></label>
+          <input class="form-input" id="m-variete" type="text" placeholder="ex: B-45">
+        </div>
+        <div class="form-field full">
+          <label class="form-label">Croisement / Génétique</label>
+          <div class="autocomplete-wrap">
+            <input class="form-input" id="m-croisement" type="text" placeholder="ex: (Florida OG x Pre98 Bubba Kush) x Orange Punch" oninput="acParents(this.value)" autocomplete="off">
+            <div class="autocomplete-list" id="ac-parents"></div>
+          </div>
+          <div class="form-hint">Commencez à taper un nom de variété pour l'autocomplétion depuis la base</div>
+        </div>
+      </div>
+
+      <!-- SECTION FLORAISON & SEXE -->
+      <div class="form-section-title">🌸 Floraison & Génétique</div>
+      <div class="form-grid cols3">
+        <div class="form-field">
+          <label class="form-label">Sexe <span class="required">*</span></label>
+          <select class="form-select" id="m-sexe">
+            <option value="Régulière">Régulière</option>
+            <option value="Féminisée">Féminisée</option>
+          </select>
+        </div>
+        <div class="form-field">
+          <label class="form-label">Flo minimum (jours) <span class="required">*</span></label>
+          <input class="form-input" id="m-flo-min" type="number" placeholder="58" min="30" max="120">
+        </div>
+        <div class="form-field">
+          <label class="form-label">Flo maximum (jours) <span class="required">*</span></label>
+          <input class="form-input" id="m-flo-max" type="number" placeholder="65" min="30" max="120">
+        </div>
+      </div>
+
+      <!-- SECTION PACK -->
+      <div class="form-section-title">📦 Informations du pack</div>
+      <div class="form-grid">
+        <div class="form-field">
+          <label class="form-label">Date d'achat <span class="required">*</span></label>
+          <input class="form-input" id="m-date" type="date">
+        </div>
+        <div class="form-field">
+          <label class="form-label">Nombre de graines dans le pack <span class="required">*</span></label>
+          <input class="form-input" id="m-nbr" type="number" placeholder="10" min="1" oninput="computePrix()">
+        </div>
+        <div class="form-field">
+          <label class="form-label">Prix d'achat du pack (€)</label>
+          <input class="form-input" id="m-prix-pack" type="number" placeholder="45.00" min="0" step="0.01" oninput="computePrix()">
+        </div>
+        <div class="form-field">
+          <label class="form-label">Stock actuel <span class="required">*</span></label>
+          <input class="form-input" id="m-stock" type="number" placeholder="Identique au pack par défaut" min="0">
+          <div class="form-hint">Si certaines graines ont déjà été utilisées</div>
+        </div>
+      </div>
+
+      <!-- COMPUTED PREVIEW -->
+      <div class="computed-preview">
+        <div class="cp-item">
+          <div class="cp-label">Prix / graine</div>
+          <div class="cp-val" id="cp-prix">—</div>
+        </div>
+        <div class="cp-item">
+          <div class="cp-label">Valeur stock</div>
+          <div class="cp-val" id="cp-valeur">—</div>
+        </div>
+        <div class="cp-item">
+          <div class="cp-label">Durée en stock</div>
+          <div class="cp-val" id="cp-age">—</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="modal-footer">
+      <button class="btn-secondary" onclick="closeModal()">Annuler</button>
+      <button class="btn-primary" onclick="addPack()">💾 Enregistrer le pack</button>
+    </div>
+  </div>
+</div>
+
+<!-- TOAST -->
+<div class="toast" id="toast">✓ Pack ajouté avec succès !</div>
+
+<script>
+// ============================
+// DATA
+// ============================
+let ALL_SEEDS = [{"breeder":"[CW] NicoT","variete":"Holly Ivory","croisement":"Ivory Breath x Holly Grail Kush","flo_min":55,"flo_max":65,"prix_achat":0.0,"nbr_pack":23,"prix_graine":0.0,"stock":23,"stock_label":"23","sexe":"Régulière","date_achat":"14/04/2023","jours_stock":1046},{"breeder":"[CW] XomaxSo","variete":"BubbleGourmandiz","croisement":"Bubblegum x Gourmandiz","flo_min":60,"flo_max":65,"prix_achat":50.0,"nbr_pack":16,"prix_graine":3.12,"stock":16,"stock_label":"16","sexe":"Régulière","date_achat":"01/11/2025","jours_stock":114},{"breeder":"[CW] XomaxSo","variete":"BubbleStrawberry","croisement":"Bubblegum x Strawberry Fields","flo_min":56,"flo_max":63,"prix_achat":50.0,"nbr_pack":16,"prix_graine":3.12,"stock":16,"stock_label":"16","sexe":"Régulière","date_achat":"01/11/2025","jours_stock":114},{"breeder":"[CW] XomaxSo","variete":"CocoGourmandiz","croisement":"CocoMilk x Gourmandiz","flo_min":60,"flo_max":65,"prix_achat":0.0,"nbr_pack":12,"prix_graine":0.0,"stock":12,"stock_label":"12","sexe":"Régulière","date_achat":"01/11/2025","jours_stock":114},{"breeder":"[CW] XomaxSo","variete":"GourmandizCream","croisement":"Gourmandiz x MostCream","flo_min":60,"flo_max":65,"prix_achat":0.0,"nbr_pack":11,"prix_graine":0.0,"stock":11,"stock_label":"11","sexe":"Régulière","date_achat":"01/11/2025","jours_stock":114},{"breeder":"Aficionados French Connection","variete":"Grande Gotti (F2)","croisement":"Gotti F1x Gotti F2 ( Professor Q Selection )","flo_min":58,"flo_max":63,"prix_achat":80.0,"nbr_pack":15,"prix_graine":5.33,"stock":15,"stock_label":"15","sexe":"Régulière","date_achat":"12/03/2025","jours_stock":348},{"breeder":"Aficionados French Connection","variete":"Ivory Breath (F2 Reverse)","croisement":"Blue Elephant x Purple Punch F4 x Jelly Breath","flo_min":55,"flo_max":65,"prix_achat":0.0,"nbr_pack":24,"prix_graine":0.0,"stock":24,"stock_label":"24","sexe":"Régulière","date_achat":"14/04/2023","jours_stock":1046},{"breeder":"Aficionados French Connection","variete":"Ivory Breath (S2 Reverse)","croisement":"Blue Elephant x Purple Punch F4 x Jelly Breath","flo_min":55,"flo_max":65,"prix_achat":0.0,"nbr_pack":20,"prix_graine":0.0,"stock":18,"stock_label":"18","sexe":"Féminisée","date_achat":"14/04/2023","jours_stock":1046},{"breeder":"Aristode Seed Co","variete":"Baie Rose (F2)","croisement":"Baie Rose#1 F1 Family clone x Baie Rose#15 F1","flo_min":63,"flo_max":65,"prix_achat":57.0,"nbr_pack":22,"prix_graine":2.59,"stock":22,"stock_label":"22","sexe":"Régulière","date_achat":"03/12/2024","jours_stock":447},{"breeder":"Aristode Seed Co","variete":"Bleu Roi (True F1)","croisement":"ST Tropez Sour#6 Cheese x Velvet Krush F5 Alpha","flo_min":70,"flo_max":75,"prix_achat":87.0,"nbr_pack":12,"prix_graine":7.25,"stock":12,"stock_label":"12","sexe":"Régulière","date_achat":"29/10/2024","jours_stock":482},{"breeder":"Aristode Seed Co","variete":"Blu Corsa F1","croisement":"Rosso Corsa#24 F1 Clémensse cut x Velvet Krush F5 Alpha","flo_min":65,"flo_max":68,"prix_achat":53.0,"nbr_pack":10,"prix_graine":5.3,"stock":10,"stock_label":"10","sexe":"Régulière","date_achat":"31/07/2025","jours_stock":207},{"breeder":"Aristode Seed Co","variete":"Cerise de Slard F1","croisement":"2000's Bubble Gum Slard cut x Cherrytini#7 F1 Cherry Lime","flo_min":65,"flo_max":70,"prix_achat":30.0,"nbr_pack":10,"prix_graine":3.0,"stock":10,"stock_label":"10","sexe":"Régulière","date_achat":"31/07/2025","jours_stock":207},{"breeder":"Aristode Seed Co","variete":"Cerise Rose F1 V2","croisement":"Cherrytini#15 F1 Cerisier clone x Baie Rose#15 F1 Fresh Pepper clone","flo_min":65,"flo_max":70,"prix_achat":40.0,"nbr_pack":19,"prix_graine":2.11,"stock":19,"stock_label":"19","sexe":"Régulière","date_achat":"01/09/2024","jours_stock":540},{"breeder":"Aristode Seed Co","variete":"Derecho #19 BX1","croisement":"Dracoz#19 F1 Gardien clone x Derecho#16 F2 Chichi clone","flo_min":65,"flo_max":69,"prix_achat":35.0,"nbr_pack":15,"prix_graine":2.33,"stock":15,"stock_label":"15","sexe":"Régulière","date_achat":"24/04/2024","jours_stock":670},{"breeder":"Aristode Seed Co","variete":"Derecho #3 BX1","croisement":"Dracoz#3 Funky Gazy clone x Derecho#16 F2 Chichi clone","flo_min":65,"flo_max":75,"prix_achat":35.0,"nbr_pack":15,"prix_graine":2.33,"stock":15,"stock_label":"15","sexe":"Régulière","date_achat":"24/04/2024","jours_stock":670},{"breeder":"Aristode Seed Co","variete":"Dracoz #5 BX1","croisement":"Dracoz#5 F1 Zkittlez clone x Derecho#16 F2 Chichi clone","flo_min":65,"flo_max":75,"prix_achat":43.0,"nbr_pack":10,"prix_graine":4.3,"stock":10,"stock_label":"10","sexe":"Régulière","date_achat":"31/07/2025","jours_stock":207},{"breeder":"Aristode Seed Co","variete":"Dracoz #5 BX1","croisement":"Dracoz#5 F1 Zkittlez clone x Derecho#16 F2 Chichi clone","flo_min":65,"flo_max":75,"prix_achat":35.0,"nbr_pack":15,"prix_graine":2.33,"stock":15,"stock_label":"15","sexe":"Régulière","date_achat":"24/04/2024","jours_stock":670},{"breeder":"Aristode Seed Co","variete":"Dragées Surprises F1","croisement":"Dracoz#5 F1 Zkittlez clone x Baie Rose#15 F1 Fresh Pepper clone","flo_min":65,"flo_max":70,"prix_achat":44.0,"nbr_pack":15,"prix_graine":2.93,"stock":15,"stock_label":"15","sexe":"Régulière","date_achat":"06/05/2025","jours_stock":293},{"breeder":"Aristode Seed Co","variete":"Fruit Flambé F3","croisement":"Fruit Flambé#1 F2 Guimauve clone x Fruit Flambé#7 F2","flo_min":63,"flo_max":65,"prix_achat":60.0,"nbr_pack":10,"prix_graine":6.0,"stock":10,"stock_label":"10","sexe":"Régulière","date_achat":"01/09/2024","jours_stock":540},{"breeder":"Aristode Seed Co","variete":"Patisserie Rose F1","croisement":"Baie Rose#1 F1 family clone x Derecho#16 F2 Chichi clone","flo_min":69,"flo_max":75,"prix_achat":35.0,"nbr_pack":15,"prix_graine":2.33,"stock":15,"stock_label":"15","sexe":"Régulière","date_achat":"24/04/2024","jours_stock":670},{"breeder":"Aristode Seed Co","variete":"Test Line Velvet Krush","croisement":"Velvet Krush F5 Alpha x (Rosso Corsa / Durganchitral / Bubba Kush / Amnesia...)","flo_min":70,"flo_max":75,"prix_achat":0.0,"nbr_pack":20,"prix_graine":0.0,"stock":20,"stock_label":"20","sexe":"Régulière","date_achat":"31/07/2025","jours_stock":207},{"breeder":"Aristode Seed Co","variete":"Valkyrie F1","croisement":"Dracoz#1 F1 Zoole clone x Cherrytini#3 F1 Fruity Cherry","flo_min":75,"flo_max":80,"prix_achat":44.0,"nbr_pack":15,"prix_graine":2.93,"stock":15,"stock_label":"15","sexe":"Régulière","date_achat":"06/05/2025","jours_stock":293},{"breeder":"Aristode Seed Co","variete":"Madeleine F1","croisement":"Sorbet à l'orange#2 F2 Vanilla cut x Derecho#28 F3","flo_min":65,"flo_max":68,"prix_achat":0.0,"nbr_pack":12,"prix_graine":0.0,"stock":0,"stock_label":"Non Reçu","sexe":"Régulière","date_achat":"17/02/2026","jours_stock":6},{"breeder":"Barberousse Genetics","variete":"Apricot Hunter","croisement":"(Wedding Cake x Temple Kush) x (Zkittlez bx1 x Temple Kush)","flo_min":60,"flo_max":70,"prix_achat":45.0,"nbr_pack":10,"prix_graine":4.5,"stock":10,"stock_label":"10","sexe":"Régulière","date_achat":"07/02/2025","jours_stock":381},{"breeder":"Barberousse Genetics","variete":"Drippin' Sweet Hot Marmelade","croisement":"(Wedding Cake x Temple Kush) x Agent Orange","flo_min":60,"flo_max":65,"prix_achat":0.0,"nbr_pack":10,"prix_graine":0.0,"stock":10,"stock_label":"10","sexe":"Régulière","date_achat":"07/02/2025","jours_stock":381},{"breeder":"Barberousse Genetics","variete":"Unicorn Cake F2","croisement":"(Wedding Cake x Temple Kush) F2","flo_min":55,"flo_max":65,"prix_achat":0.0,"nbr_pack":10,"prix_graine":0.0,"stock":10,"stock_label":"10","sexe":"Régulière","date_achat":"07/02/2025","jours_stock":381},{"breeder":"Barberousse Genetics","variete":"White Pearl","croisement":"(Wedding Cake x Temple Kush) x Lilac Diesel bx3","flo_min":65,"flo_max":70,"prix_achat":45.0,"nbr_pack":10,"prix_graine":4.5,"stock":10,"stock_label":"10","sexe":"Régulière","date_achat":"07/02/2025","jours_stock":381},{"breeder":"Barney's Farm","variete":"Biscotti","croisement":"Gelato Strain x Girl Scout Cookies Strain x OG Kush Strain","flo_min":65,"flo_max":70,"prix_achat":15.71,"nbr_pack":3,"prix_graine":5.24,"stock":2,"stock_label":"2","sexe":"Féminisée","date_achat":"05/12/2024","jours_stock":445},{"breeder":"Barney's Farm","variete":"Black Cherry Gushers","croisement":"Acai x Black Cherry Funk","flo_min":70,"flo_max":75,"prix_achat":24.3,"nbr_pack":3,"prix_graine":8.1,"stock":2,"stock_label":"2","sexe":"Féminisée","date_achat":"05/12/2024","jours_stock":445},{"breeder":"Barney's Farm","variete":"Gorilla Zkittlez","croisement":"GG4 x Zkittlez","flo_min":56,"flo_max":63,"prix_achat":20.0,"nbr_pack":3,"prix_graine":6.67,"stock":1,"stock_label":"1","sexe":"Féminisée","date_achat":"11/03/2023","jours_stock":1080},{"breeder":"Barney's Farm","variete":"Lemon Cherry Gelato","croisement":"Sunset Sherbet Strain x Girl Scoot Cookies","flo_min":60,"flo_max":65,"prix_achat":24.3,"nbr_pack":3,"prix_graine":8.1,"stock":2,"stock_label":"2","sexe":"Féminisée","date_achat":"05/12/2024","jours_stock":445},{"breeder":"Barney's Farm","variete":"Lemon Tree","croisement":"US Lemon Skunk x Sour Kunk x Sour Diesel","flo_min":65,"flo_max":70,"prix_achat":15.0,"nbr_pack":2,"prix_graine":7.5,"stock":1,"stock_label":"1","sexe":"Féminisée","date_achat":"11/03/2023","jours_stock":1080},{"breeder":"Barney's Farm","variete":"Mimosa x Orange Punch","croisement":"Mimosa Evo x Orange Punch","flo_min":55,"flo_max":60,"prix_achat":18.34,"nbr_pack":3,"prix_graine":6.11,"stock":2,"stock_label":"2","sexe":"Féminisée","date_achat":"05/12/2024","jours_stock":445},{"breeder":"Barney's Farm","variete":"Pineapple Chunk","croisement":"Cheese x Skunk #1","flo_min":55,"flo_max":60,"prix_achat":15.0,"nbr_pack":2,"prix_graine":7.5,"stock":1,"stock_label":"1","sexe":"Féminisée","date_achat":"11/03/2023","jours_stock":1080},{"breeder":"Barney's Farm","variete":"RS11 x Banana OG","croisement":"RS11 x Banana OG","flo_min":65,"flo_max":70,"prix_achat":46.0,"nbr_pack":10,"prix_graine":4.6,"stock":9,"stock_label":"9","sexe":"Féminisée","date_achat":"24/01/2025","jours_stock":395},{"breeder":"Barney's Farm","variete":"Tropicanna Banana","croisement":"Tropicanna x Banana Kush","flo_min":65,"flo_max":70,"prix_achat":7.44,"nbr_pack":5,"prix_graine":1.49,"stock":4,"stock_label":"4","sexe":"Féminisée","date_achat":"05/12/2024","jours_stock":445},{"breeder":"Beuh Chat Seed Compagny","variete":"Tangi Cookies #1","croisement":"Tangie Goji x Grandma's Sugar Cookies","flo_min":70,"flo_max":85,"prix_achat":0.0,"nbr_pack":4,"prix_graine":0.0,"stock":4,"stock_label":"4","sexe":"Régulière","date_achat":"04/04/2024","jours_stock":690},{"breeder":"Green House Seed Co","variete":"Lemon Orange","croisement":"SuperLemon Haze x Clementine","flo_min":56,"flo_max":70,"prix_achat":15.0,"nbr_pack":2,"prix_graine":7.5,"stock":1,"stock_label":"1","sexe":"Féminisée","date_achat":"11/03/2023","jours_stock":1080},{"breeder":"Green House Seed Co","variete":"White Widow","croisement":"Brazilian x South India","flo_min":60,"flo_max":65,"prix_achat":20.0,"nbr_pack":3,"prix_graine":6.67,"stock":3,"stock_label":"3","sexe":"Féminisée","date_achat":"11/03/2023","jours_stock":1080},{"breeder":"Imperial Seal Seeds","variete":"Cerasus41","croisement":"Frozini x (Gelato41 x Gold Cash Gold)","flo_min":45,"flo_max":55,"prix_achat":30.0,"nbr_pack":6,"prix_graine":5.0,"stock":6,"stock_label":"6","sexe":"Régulière","date_achat":"07/01/2025","jours_stock":412},{"breeder":"Imperial Seal Seeds","variete":"Darkmusa41","croisement":"Darkbanana x (Gelato41 x Gold Cash Gold)","flo_min":45,"flo_max":50,"prix_achat":30.0,"nbr_pack":6,"prix_graine":5.0,"stock":6,"stock_label":"6","sexe":"Régulière","date_achat":"07/01/2025","jours_stock":412},{"breeder":"Khalifa Genetics","variete":"Desert Skunk","croisement":"Aladin Skunk x Beldia Marocaine IBL","flo_min":53,"flo_max":60,"prix_achat":0.0,"nbr_pack":4,"prix_graine":0.0,"stock":4,"stock_label":"4","sexe":"Féminisée","date_achat":"11/03/2023","jours_stock":1080},{"breeder":"Khalifa Genetics","variete":"Frosty Purple Freak","croisement":"Black Kush x Berry Freak (F4)","flo_min":60,"flo_max":65,"prix_achat":50.0,"nbr_pack":4,"prix_graine":12.5,"stock":2,"stock_label":"2","sexe":"Féminisée","date_achat":"08/06/2024","jours_stock":625},{"breeder":"Khalifa Genetics","variete":"Limon Blanco V3","croisement":"Terra White IBL x Afghan Lemon IBL (True F1)","flo_min":63,"flo_max":70,"prix_achat":0.0,"nbr_pack":2,"prix_graine":0.0,"stock":2,"stock_label":"2","sexe":"Féminisée","date_achat":"08/06/2024","jours_stock":625},{"breeder":"Le Mont Brumeux","variete":"Bubble 91","croisement":"BubbleGum x Chem91","flo_min":60,"flo_max":65,"prix_achat":0.0,"nbr_pack":5,"prix_graine":0.0,"stock":5,"stock_label":"5","sexe":"Régulière","date_achat":"02/02/2025","jours_stock":386},{"breeder":"Le Mont Brumeux","variete":"ChemApricot","croisement":"Chem91 x Legend Orange Apricot F4","flo_min":60,"flo_max":65,"prix_achat":55.0,"nbr_pack":12,"prix_graine":4.58,"stock":12,"stock_label":"12","sexe":"Régulière","date_achat":"02/02/2025","jours_stock":386},{"breeder":"Le Mont Brumeux","variete":"KingApricot","croisement":"King Sherb x Legend Orange Apricot F4","flo_min":60,"flo_max":65,"prix_achat":55.0,"nbr_pack":12,"prix_graine":4.58,"stock":12,"stock_label":"12","sexe":"Régulière","date_achat":"02/02/2025","jours_stock":386},{"breeder":"Le Mont Brumeux","variete":"LOA BX1 (Marmelade)","croisement":"ChemBX X Marmelade X Marmelade","flo_min":60,"flo_max":65,"prix_achat":55.0,"nbr_pack":12,"prix_graine":4.58,"stock":12,"stock_label":"12","sexe":"Régulière","date_achat":"09/05/2025","jours_stock":290},{"breeder":"Le Mont Brumeux","variete":"Triangle Marmelade","croisement":"Triangle Kush x Marmelade F3","flo_min":60,"flo_max":65,"prix_achat":0.0,"nbr_pack":12,"prix_graine":0.0,"stock":12,"stock_label":"12","sexe":"Régulière","date_achat":"10/05/2025","jours_stock":289},{"breeder":"Nation of Kamas","variete":"BISCO 75-11","croisement":"Biscochi x Pancakes","flo_min":65,"flo_max":70,"prix_achat":30.0,"nbr_pack":3,"prix_graine":10.0,"stock":2,"stock_label":"2","sexe":"Féminisée","date_achat":"30/12/2024","jours_stock":420},{"breeder":"Nation of Kamas","variete":"Candy Dog","croisement":"Hella Jelly x Sister Chemdog","flo_min":58,"flo_max":63,"prix_achat":30.0,"nbr_pack":3,"prix_graine":10.0,"stock":1,"stock_label":"1","sexe":"Féminisée","date_achat":"30/12/2024","jours_stock":420},{"breeder":"Nation of Kamas","variete":"Chemtex","croisement":"GTX 75-11 x Sister Chemdog","flo_min":58,"flo_max":63,"prix_achat":30.0,"nbr_pack":3,"prix_graine":10.0,"stock":0,"stock_label":"0","sexe":"Féminisée","date_achat":"30/12/2024","jours_stock":420},{"breeder":"Nation of Kamas","variete":"Designer Cake","croisement":"Pancakes x Designer Sherb","flo_min":55,"flo_max":60,"prix_achat":0.0,"nbr_pack":3,"prix_graine":0.0,"stock":2,"stock_label":"2","sexe":"Féminisée","date_achat":"30/12/2024","jours_stock":420},{"breeder":"Nation of Kamas","variete":"GTX 75-11","croisement":"GTX x Pancakes","flo_min":65,"flo_max":70,"prix_achat":0.0,"nbr_pack":5,"prix_graine":0.0,"stock":4,"stock_label":"4","sexe":"Féminisée","date_achat":"30/12/2024","jours_stock":420},{"breeder":"Nation of Kamas","variete":"Sister Barb","croisement":"Barbara Pie x Sister Chemdog","flo_min":55,"flo_max":60,"prix_achat":30.0,"nbr_pack":3,"prix_graine":10.0,"stock":2,"stock_label":"2","sexe":"Féminisée","date_achat":"30/12/2024","jours_stock":420},{"breeder":"Seed Stockers","variete":"Sour Diesel","croisement":"Super Skunk x Chemdawg","flo_min":56,"flo_max":63,"prix_achat":25.0,"nbr_pack":3,"prix_graine":8.33,"stock":2,"stock_label":"2","sexe":"Féminisée","date_achat":"11/03/2023","jours_stock":1080},{"breeder":"Sensiseeds","variete":"Aloha OG","croisement":"Girl Scoot Cookies x Face Off OG","flo_min":55,"flo_max":70,"prix_achat":0.0,"nbr_pack":10,"prix_graine":0.0,"stock":9,"stock_label":"9","sexe":"Féminisée","date_achat":"01/04/2023","jours_stock":1059},{"breeder":"Sensiseeds","variete":"Black Domina","croisement":"Afghanistan x Ortega Canadian x Northern Lights x Hash Plant","flo_min":47,"flo_max":63,"prix_achat":24.0,"nbr_pack":2,"prix_graine":12.0,"stock":0,"stock_label":"0","sexe":"Féminisée","date_achat":"","jours_stock":0},{"breeder":"Sensiseeds","variete":"Jack Herer®","croisement":"Northern Light #5 x Skunk #1","flo_min":40,"flo_max":65,"prix_achat":30.0,"nbr_pack":13,"prix_graine":2.31,"stock":13,"stock_label":"13","sexe":"Régulière","date_achat":"11/06/2024","jours_stock":622},{"breeder":"Sensiseeds","variete":"Jack Herer®","croisement":"{Northern Lights #5 x Haze C} x {Skunk #1 x Haze C}","flo_min":50,"flo_max":70,"prix_achat":40.0,"nbr_pack":2,"prix_graine":20.0,"stock":0,"stock_label":"0","sexe":"Féminisée","date_achat":"","jours_stock":0},{"breeder":"Sensiseeds","variete":"Master Kush","croisement":"Hindu Kush x Skunk #1","flo_min":53,"flo_max":60,"prix_achat":10.0,"nbr_pack":2,"prix_graine":5.0,"stock":0,"stock_label":"0","sexe":"Féminisée","date_achat":"","jours_stock":0},{"breeder":"Sensiseeds","variete":"Mr Nice G13 X Hash Plant","croisement":"G13 X Hash Plant","flo_min":60,"flo_max":65,"prix_achat":40.0,"nbr_pack":14,"prix_graine":2.86,"stock":14,"stock_label":"14","sexe":"Régulière","date_achat":"11/06/2024","jours_stock":622},{"breeder":"Sensiseeds","variete":"Northern Lights fem","croisement":"Variété fondamentale","flo_min":45,"flo_max":50,"prix_achat":17.0,"nbr_pack":1,"prix_graine":17.0,"stock":1,"stock_label":"1","sexe":"Féminisée","date_achat":"29/10/2021","jours_stock":1578},{"breeder":"Sensiseeds","variete":"Northern Lights reg","croisement":"Variété fondamentale","flo_min":45,"flo_max":50,"prix_achat":40.0,"nbr_pack":14,"prix_graine":2.86,"stock":14,"stock_label":"14","sexe":"Régulière","date_achat":"11/06/2024","jours_stock":622},{"breeder":"Sensiseeds","variete":"OG Kush","croisement":"Unknown Strain Emerald Triangle x Hindu Kush Neville","flo_min":45,"flo_max":55,"prix_achat":0.0,"nbr_pack":0,"prix_graine":8.0,"stock":0,"stock_label":"0","sexe":"Féminisée","date_achat":"","jours_stock":0},{"breeder":"Sensiseeds","variete":"Sensi Purple Kush","croisement":"Hindu Kush x Skunk Kush x Maple Leaf Indica","flo_min":55,"flo_max":60,"prix_achat":0.0,"nbr_pack":5,"prix_graine":0.0,"stock":4,"stock_label":"4","sexe":"Féminisée","date_achat":"11/03/2023","jours_stock":1080},{"breeder":"Sensiseeds","variete":"Super Skunk","croisement":"Skunk #1 x Afghanistan","flo_min":45,"flo_max":50,"prix_achat":0.0,"nbr_pack":0,"prix_graine":7.0,"stock":0,"stock_label":"0","sexe":"Féminisée","date_achat":"","jours_stock":0},{"breeder":"Sensiseeds (Aficionado)","variete":"Bad Apple","croisement":"Apple Soda x Vanilla Berry Pie","flo_min":60,"flo_max":65,"prix_achat":49.0,"nbr_pack":3,"prix_graine":16.33,"stock":2,"stock_label":"2","sexe":"Féminisée","date_achat":"17/07/2025","jours_stock":221},{"breeder":"Sensiseeds (Aficionado)","variete":"Béluga Blanc","croisement":"White Caviar x (Maple Leaf Indica x Hash Plant)","flo_min":60,"flo_max":65,"prix_achat":62.0,"nbr_pack":5,"prix_graine":12.4,"stock":4,"stock_label":"4","sexe":"Féminisée","date_achat":"17/07/2025","jours_stock":221},{"breeder":"Sensiseeds (Fat Beans)","variete":"Mandarine Jam","croisement":"Pink Kush x Lemon Haze","flo_min":45,"flo_max":55,"prix_achat":9.0,"nbr_pack":3,"prix_graine":3.0,"stock":2,"stock_label":"2","sexe":"Féminisée","date_achat":"11/06/2024","jours_stock":622},{"breeder":"Sensiseeds (Humboldt Seed Company)","variete":"Purple Berry Muffinz","croisement":"Purple Bud x Blueberry Muffin x Zkittlez","flo_min":45,"flo_max":55,"prix_achat":0.0,"nbr_pack":3,"prix_graine":0.0,"stock":0,"stock_label":"0","sexe":"Féminisée","date_achat":"28/10/2024","jours_stock":483},{"breeder":"Sensiseeds (Serge Cannabis)","variete":"Purple Papaya Paradise","croisement":"Papaya x Jelly Donut","flo_min":55,"flo_max":65,"prix_achat":9.0,"nbr_pack":3,"prix_graine":3.0,"stock":2,"stock_label":"2","sexe":"Féminisée","date_achat":"11/06/2024","jours_stock":622},{"breeder":"Sensiseeds (Sherbinskis)","variete":"Blue Sunset","croisement":"(Buffalo Blue x Blue Satellite 2.2) x Runtz","flo_min":50,"flo_max":60,"prix_achat":13.0,"nbr_pack":3,"prix_graine":4.33,"stock":2,"stock_label":"2","sexe":"Féminisée","date_achat":"11/06/2024","jours_stock":622},{"breeder":"Sensiseeds (Humboldt Seed Company)","variete":"Purple Berry Muffinz","croisement":"Purple Bud x Blueberry Muffin x Zkittlez","flo_min":45,"flo_max":55,"prix_achat":8.0,"nbr_pack":3,"prix_graine":2.67,"stock":0,"stock_label":"0","sexe":"Féminisée","date_achat":"11/06/2024","jours_stock":622},{"breeder":"ShardowCorp Genetics","variete":"Apollo Marker","croisement":"Permanent Marker x Apollo","flo_min":55,"flo_max":60,"prix_achat":65.0,"nbr_pack":6,"prix_graine":10.83,"stock":6,"stock_label":"6","sexe":"Féminisée","date_achat":"07/02/2026","jours_stock":16},{"breeder":"ShardowCorp Genetics","variete":"Lost Frequency","croisement":"Creme Fresh x Rocket Fuel","flo_min":55,"flo_max":60,"prix_achat":0.0,"nbr_pack":3,"prix_graine":0.0,"stock":3,"stock_label":"3","sexe":"Régulière","date_achat":"07/02/2026","jours_stock":16},{"breeder":"Silent Seeds","variete":"Açai Jelly 1 (Sherbinskis)","croisement":"Açai Berry Gelato x Bacio Gelato","flo_min":60,"flo_max":65,"prix_achat":0.0,"nbr_pack":3,"prix_graine":0.0,"stock":3,"stock_label":"3","sexe":"Féminisée","date_achat":"05/09/2025","jours_stock":171},{"breeder":"Silent Seeds","variete":"Açai Jelly 2 (Sherbinskis)","croisement":"Açai Berry Gelato x Bacio Gelato","flo_min":60,"flo_max":65,"prix_achat":0.0,"nbr_pack":4,"prix_graine":0.0,"stock":3,"stock_label":"3","sexe":"Féminisée","date_achat":"11/03/2023","jours_stock":1080},{"breeder":"Silent Seeds","variete":"B-45","croisement":"(Florida OG x Pre'98 Bubba Kush) x Orange Punch","flo_min":58,"flo_max":65,"prix_achat":39.0,"nbr_pack":3,"prix_graine":13.0,"stock":3,"stock_label":"3","sexe":"Féminisée","date_achat":"05/09/2025","jours_stock":171},{"breeder":"Silent Seeds","variete":"B-45","croisement":"(Florida OG x Pre'98 Bubba Kush) x Orange Punch","flo_min":58,"flo_max":65,"prix_achat":30.0,"nbr_pack":5,"prix_graine":6.0,"stock":1,"stock_label":"1","sexe":"Féminisée","date_achat":"11/03/2023","jours_stock":1080},{"breeder":"Silent Seeds","variete":"Cookielato","croisement":"Gelato#41 x Do-Si-Dos","flo_min":55,"flo_max":65,"prix_achat":28.0,"nbr_pack":6,"prix_graine":4.67,"stock":5,"stock_label":"5","sexe":"Féminisée","date_achat":"04/12/2024","jours_stock":446},{"breeder":"Silent Seeds","variete":"Critical Mango","croisement":"Sweet Mango x Critical 2.0","flo_min":45,"flo_max":50,"prix_achat":27.0,"nbr_pack":6,"prix_graine":4.5,"stock":5,"stock_label":"5","sexe":"Féminisée","date_achat":"04/12/2024","jours_stock":446},{"breeder":"Silent Seeds","variete":"Grape Juice","croisement":"Purple Punch x Grape Soda","flo_min":55,"flo_max":58,"prix_achat":14.33,"nbr_pack":5,"prix_graine":2.87,"stock":5,"stock_label":"5","sexe":"Féminisée","date_achat":"09/01/2026","jours_stock":45},{"breeder":"Silent Seeds","variete":"L.A Vanilla Cake","croisement":"Ice Cream Cake x Wedding Cake","flo_min":60,"flo_max":65,"prix_achat":16.04,"nbr_pack":3,"prix_graine":5.35,"stock":3,"stock_label":"3","sexe":"Féminisée","date_achat":"09/01/2026","jours_stock":45},{"breeder":"Silent Seeds","variete":"Lemon Tree 2.0","croisement":"X-Dark Lime #20 x Original Lemon Tree","flo_min":58,"flo_max":63,"prix_achat":10.34,"nbr_pack":2,"prix_graine":5.17,"stock":1,"stock_label":"1","sexe":"Féminisée","date_achat":"04/12/2024","jours_stock":446},{"breeder":"Silent Seeds","variete":"Pink Sunset (Sherbinskis)","croisement":"Florida OG x Pink Panties","flo_min":58,"flo_max":63,"prix_achat":69.0,"nbr_pack":6,"prix_graine":11.5,"stock":5,"stock_label":"5","sexe":"Féminisée","date_achat":"04/12/2024","jours_stock":446},{"breeder":"Silent Seeds","variete":"Starfire OG","croisement":"The White x Starfire OG","flo_min":55,"flo_max":60,"prix_achat":10.335,"nbr_pack":2,"prix_graine":5.17,"stock":1,"stock_label":"1","sexe":"Féminisée","date_achat":"04/12/2024","jours_stock":446},{"breeder":"Silent Seeds","variete":"Tropical Jam","croisement":"(Animal Bx1 x Face Mints)² x Tropicanna Cookies","flo_min":58,"flo_max":63,"prix_achat":39.0,"nbr_pack":3,"prix_graine":13.0,"stock":2,"stock_label":"2","sexe":"Féminisée","date_achat":"05/09/2025","jours_stock":171},{"breeder":"Silent Seeds","variete":"Watermelon Runtz","croisement":"Watermelon Zkittlez x Runtz","flo_min":56,"flo_max":63,"prix_achat":30.0,"nbr_pack":5,"prix_graine":6.0,"stock":4,"stock_label":"4","sexe":"Féminisée","date_achat":"11/03/2023","jours_stock":1080},{"breeder":"Silent Seeds","variete":"Zkittlez 2.0","croisement":"White Runtz x Zkittlez Originale","flo_min":56,"flo_max":63,"prix_achat":30.0,"nbr_pack":5,"prix_graine":6.0,"stock":4,"stock_label":"4","sexe":"Féminisée","date_achat":"11/03/2023","jours_stock":1080},{"breeder":"Silent Seeds","variete":"Peach Cake by Cookies","croisement":"Peach Ringz x Cheese Cake","flo_min":63,"flo_max":65,"prix_achat":39.0,"nbr_pack":3,"prix_graine":13.0,"stock":3,"stock_label":"3","sexe":"Féminisée","date_achat":"20/01/2026","jours_stock":34},{"breeder":"Silent Seeds","variete":"Sugar Rock by Cookies","croisement":"Cereal Milk x Fruity Pebbles OG","flo_min":60,"flo_max":65,"prix_achat":39.0,"nbr_pack":3,"prix_graine":13.0,"stock":3,"stock_label":"3","sexe":"Féminisée","date_achat":"20/01/2026","jours_stock":34},{"breeder":"Silent Seeds","variete":"Cherry Essence","croisement":"(Cherry Pie x Cherry AK) x Animal Face Mints","flo_min":58,"flo_max":63,"prix_achat":0.0,"nbr_pack":2,"prix_graine":0.0,"stock":2,"stock_label":"2","sexe":"Féminisée","date_achat":"20/01/2026","jours_stock":34},{"breeder":"The High Chameleon","variete":"Bubble M","croisement":"M18 x Bubble Gum","flo_min":60,"flo_max":65,"prix_achat":5.0,"nbr_pack":3,"prix_graine":1.67,"stock":2,"stock_label":"2","sexe":"Féminisée","date_achat":"28/05/2025","jours_stock":271},{"breeder":"The High Chameleon","variete":"Chanvre a parfum (CBD)","croisement":"Chanvre a parfum","flo_min":60,"flo_max":65,"prix_achat":5.0,"nbr_pack":3,"prix_graine":1.67,"stock":3,"stock_label":"3","sexe":"Féminisée","date_achat":"28/05/2025","jours_stock":271},{"breeder":"The High Chameleon","variete":"Cheese M","croisement":"M18 x UK Cheese (Exodus)","flo_min":60,"flo_max":65,"prix_achat":5.0,"nbr_pack":3,"prix_graine":1.67,"stock":3,"stock_label":"3","sexe":"Féminisée","date_achat":"28/05/2025","jours_stock":271},{"breeder":"The High Chameleon","variete":"Cookie M","croisement":"M18 x Cookies Forum Cut","flo_min":60,"flo_max":65,"prix_achat":5.0,"nbr_pack":3,"prix_graine":1.67,"stock":3,"stock_label":"3","sexe":"Féminisée","date_achat":"28/05/2025","jours_stock":271},{"breeder":"The High Chameleon","variete":"Forbidden Barbara","croisement":"Forbidden Fruit x Barbara Bud","flo_min":60,"flo_max":65,"prix_achat":25.0,"nbr_pack":6,"prix_graine":4.17,"stock":6,"stock_label":"6","sexe":"Régulière","date_achat":"02/09/2025","jours_stock":174},{"breeder":"The High Chameleon","variete":"French Fire","croisement":"Cookies Forum Cut x UK Monkey","flo_min":60,"flo_max":65,"prix_achat":160.0,"nbr_pack":11,"prix_graine":14.55,"stock":10,"stock_label":"10","sexe":"Féminisée","date_achat":"06/11/2023","jours_stock":840},{"breeder":"The High Chameleon","variete":"Kush T","croisement":"Lemon T x Bubba Kush (Katsu)","flo_min":60,"flo_max":65,"prix_achat":26.0,"nbr_pack":4,"prix_graine":6.5,"stock":4,"stock_label":"4","sexe":"Féminisée","date_achat":"06/11/2023","jours_stock":840},{"breeder":"The High Chameleon","variete":"Lemon T S1","croisement":"(Lemon Tree x Cookies & Cream F2)²","flo_min":60,"flo_max":65,"prix_achat":12.5,"nbr_pack":3,"prix_graine":4.17,"stock":3,"stock_label":"3","sexe":"Féminisée","date_achat":"02/09/2025","jours_stock":174},{"breeder":"The High Chameleon","variete":"Lemon T S1","croisement":"(Lemon Tree x Cookies & Cream F2)²","flo_min":60,"flo_max":65,"prix_achat":0.0,"nbr_pack":7,"prix_graine":0.0,"stock":6,"stock_label":"6","sexe":"Féminisée","date_achat":"06/08/2023","jours_stock":932},{"breeder":"The High Chameleon","variete":"M18","croisement":"M18 x M18","flo_min":60,"flo_max":65,"prix_achat":5.0,"nbr_pack":3,"prix_graine":1.67,"stock":3,"stock_label":"3","sexe":"Féminisée","date_achat":"28/05/2025","jours_stock":271},{"breeder":"The High Chameleon","variete":"Mendo T","croisement":"Lemon T x Mendocino Purps","flo_min":60,"flo_max":65,"prix_achat":26.0,"nbr_pack":4,"prix_graine":6.5,"stock":3,"stock_label":"3","sexe":"Féminisée","date_achat":"06/11/2023","jours_stock":840},{"breeder":"The High Chameleon","variete":"Mimo M","croisement":"M18 x Mimosa","flo_min":60,"flo_max":65,"prix_achat":5.0,"nbr_pack":3,"prix_graine":1.67,"stock":3,"stock_label":"3","sexe":"Féminisée","date_achat":"28/05/2025","jours_stock":271},{"breeder":"The High Chameleon","variete":"Mimo T","croisement":"Lemon T x Mimosa","flo_min":60,"flo_max":65,"prix_achat":22.0,"nbr_pack":7,"prix_graine":3.14,"stock":7,"stock_label":"7","sexe":"Féminisée","date_achat":"07/11/2025","jours_stock":108},{"breeder":"The High Chameleon","variete":"Mimo T","croisement":"Lemon T x Mimosa","flo_min":60,"flo_max":65,"prix_achat":43.0,"nbr_pack":4,"prix_graine":10.75,"stock":3,"stock_label":"3","sexe":"Féminisée","date_achat":"06/11/2023","jours_stock":840},{"breeder":"The High Chameleon","variete":"Nectarine OG","croisement":"instable — Attention aux hermas","flo_min":60,"flo_max":65,"prix_achat":5.0,"nbr_pack":3,"prix_graine":1.67,"stock":3,"stock_label":"3","sexe":"Féminisée","date_achat":"28/05/2025","jours_stock":271},{"breeder":"The High Chameleon","variete":"Runt'z M","croisement":"M18 x Runt'z","flo_min":60,"flo_max":65,"prix_achat":5.0,"nbr_pack":3,"prix_graine":1.67,"stock":3,"stock_label":"3","sexe":"Féminisée","date_achat":"28/05/2025","jours_stock":271},{"breeder":"The High Chameleon","variete":"Runt'z T","croisement":"Lemon T x Runt'z","flo_min":60,"flo_max":65,"prix_achat":43.0,"nbr_pack":4,"prix_graine":10.75,"stock":1,"stock_label":"1","sexe":"Féminisée","date_achat":"06/11/2023","jours_stock":840},{"breeder":"The High Chameleon","variete":"Skunk M","croisement":"M18 x UK Cheese (Exodus)","flo_min":60,"flo_max":65,"prix_achat":5.0,"nbr_pack":3,"prix_graine":1.67,"stock":3,"stock_label":"3","sexe":"Féminisée","date_achat":"28/05/2025","jours_stock":271},{"breeder":"The High Chameleon","variete":"Skunk T","croisement":"Lemon T x UK Cheese (Exodus)","flo_min":60,"flo_max":65,"prix_achat":26.0,"nbr_pack":2,"prix_graine":13.0,"stock":2,"stock_label":"2","sexe":"Féminisée","date_achat":"06/11/2023","jours_stock":840},{"breeder":"The High Chameleon","variete":"Street T","croisement":"Lemon T x 501st OG","flo_min":60,"flo_max":65,"prix_achat":43.0,"nbr_pack":4,"prix_graine":10.75,"stock":4,"stock_label":"4","sexe":"Féminisée","date_achat":"06/11/2023","jours_stock":840},{"breeder":"The High Chameleon","variete":"Sunset Sherbert M","croisement":"M18 x Sunset Sherbet","flo_min":60,"flo_max":65,"prix_achat":5.0,"nbr_pack":3,"prix_graine":1.67,"stock":3,"stock_label":"3","sexe":"Féminisée","date_achat":"28/05/2025","jours_stock":271},{"breeder":"The High Chameleon","variete":"Sunset Sherbert T","croisement":"Lemon T x Sunset Sherbet","flo_min":60,"flo_max":65,"prix_achat":12.5,"nbr_pack":3,"prix_graine":4.17,"stock":3,"stock_label":"3","sexe":"Féminisée","date_achat":"02/09/2025","jours_stock":174},{"breeder":"The High Chameleon","variete":"Sunset Sherbert T","croisement":"Lemon T x Sunset Sherbet","flo_min":60,"flo_max":65,"prix_achat":26.0,"nbr_pack":2,"prix_graine":13.0,"stock":2,"stock_label":"2","sexe":"Féminisée","date_achat":"06/11/2023","jours_stock":840},{"breeder":"The High Chameleon","variete":"Vanilla M","croisement":"M18 x Vanilla Berry Pie","flo_min":60,"flo_max":65,"prix_achat":5.0,"nbr_pack":3,"prix_graine":1.67,"stock":3,"stock_label":"3","sexe":"Féminisée","date_achat":"28/05/2025","jours_stock":271},{"breeder":"The High Chameleon","variete":"Vanilla T","croisement":"Lemon T x Vanilla Berry Pie","flo_min":60,"flo_max":65,"prix_achat":43.0,"nbr_pack":4,"prix_graine":10.75,"stock":4,"stock_label":"4","sexe":"Féminisée","date_achat":"06/11/2023","jours_stock":840},{"breeder":"White Label","variete":"White Skunk","croisement":"Inconnus","flo_min":51,"flo_max":57,"prix_achat":9.0,"nbr_pack":2,"prix_graine":4.5,"stock":0,"stock_label":"0","sexe":"Féminisée","date_achat":"","jours_stock":0}];
+
+let filtered = [...ALL_SEEDS];
+let sortKey = 'breeder';
+let sortDir = 1;
+let currentPage = 1;
+let perPage = 50;
+
+// ============================
+// INIT
+// ============================
+function init() {
+  // Populate breeder filter
+  const breeders = [...new Set(ALL_SEEDS.map(s => s.breeder))].sort();
+  const sel = document.getElementById('f-breeder');
+  breeders.forEach(b => {
+    const opt = document.createElement('option');
+    opt.value = b; opt.textContent = b;
+    sel.appendChild(opt);
+  });
+  // Set today's date as default
+  document.getElementById('m-date').valueAsDate = new Date();
+  applyFilters();
+}
+
+// ============================
+// FILTERS
+// ============================
+function applyFilters() {
+  const search = document.getElementById('f-search').value.toLowerCase();
+  const breeder = document.getElementById('f-breeder').value;
+  const sexe = document.getElementById('f-sexe').value;
+  const floMin = parseFloat(document.getElementById('f-flo-min').value) || 0;
+  const floMax = parseFloat(document.getElementById('f-flo-max').value) || 999;
+  const prixMin = parseFloat(document.getElementById('f-prix-min').value) || 0;
+  const prixMax = parseFloat(document.getElementById('f-prix-max').value) || 9999;
+  const stockMin = parseInt(document.getElementById('f-stock').value) || 0;
+
+  filtered = ALL_SEEDS.filter(s => {
+    if (search && !`${s.breeder} ${s.variete} ${s.croisement}`.toLowerCase().includes(search)) return false;
+    if (breeder && s.breeder !== breeder) return false;
+    if (sexe && s.sexe !== sexe) return false;
+    if (s.flo_min < floMin || s.flo_max > floMax) return false;
+    if (s.prix_graine < prixMin || s.prix_graine > prixMax) return false;
+    if (stockMin > 0 && s.stock < stockMin) return false;
+    return true;
+  });
+
+  document.getElementById('filter-count').textContent = `${filtered.length} résultat${filtered.length > 1 ? 's' : ''}`;
+  currentPage = 1;
+  sortAndRender();
+}
+
+function resetFilters() {
+  document.getElementById('f-search').value = '';
+  document.getElementById('f-breeder').value = '';
+  document.getElementById('f-sexe').value = '';
+  document.getElementById('f-flo-min').value = '';
+  document.getElementById('f-flo-max').value = '';
+  document.getElementById('f-prix-min').value = '';
+  document.getElementById('f-prix-max').value = '';
+  document.getElementById('f-stock').value = '';
+  applyFilters();
+}
+
+// ============================
+// SORT
+// ============================
+function sortBy(key) {
+  if (sortKey === key) { sortDir *= -1; }
+  else { sortKey = key; sortDir = 1; }
+  document.querySelectorAll('thead th').forEach(th => th.classList.remove('sorted'));
+  const headers = ['breeder','variete','croisement','sexe','flo_min','prix_achat','prix_graine','stock','date_achat','jours_stock'];
+  const idx = headers.indexOf(key);
+  if (idx >= 0) document.querySelectorAll('thead th')[idx].classList.add('sorted');
+  document.getElementById('sort-label-text').textContent = key.replace('_',' ');
+  sortAndRender();
+}
+
+function sortAndRender() {
+  filtered.sort((a,b) => {
+    let va = a[sortKey], vb = b[sortKey];
+    if (typeof va === 'string') va = va.toLowerCase();
+    if (typeof vb === 'string') vb = vb.toLowerCase();
+    if (va < vb) return -1 * sortDir;
+    if (va > vb) return 1 * sortDir;
+    return 0;
+  });
+  currentPage = Math.min(currentPage, Math.ceil(filtered.length / perPage) || 1);
+  renderTable();
+}
+
+// ============================
+// RENDER
+// ============================
+function formatAge(jours) {
+  if (!jours) return '—';
+  if (jours < 90) return `${jours}j`;
+  const mois = Math.floor(jours / 30);
+  if (mois < 24) return `${mois} mois`;
+  return `${Math.floor(mois/12)} ans ${mois%12}m`;
+}
+
+function ageClass(jours) {
+  if (jours > 900) return 'age-old';
+  if (jours > 365) return 'age-mid';
+  return 'age-ok';
+}
+
+function stockClass(s) {
+  if (s.stock_label === 'Non Reçu') return 'nonrecu';
+  if (s.stock === 0) return 'zero';
+  if (s.stock <= 2) return 'low';
+  if (s.stock <= 5) return 'mid';
+  return 'high';
+}
+
+function renderTable() {
+  const start = (currentPage - 1) * perPage;
+  const pageData = filtered.slice(start, start + perPage);
+  const tbody = document.getElementById('seed-tbody');
+
+  tbody.innerHTML = pageData.map(s => {
+    const isCW = s.breeder.startsWith('[CW]');
+    const floW = Math.min(100, Math.round(((s.flo_min - 40) / 45) * 100));
+    const prixStr = s.prix_graine > 0 ? `${s.prix_graine.toFixed(2)}€` : '<span style="color:var(--text3)">Offerte</span>';
+    const packStr = s.prix_achat > 0 ? `${s.prix_achat.toFixed(2)}€` : '<span style="color:var(--text3)">—</span>';
+    const breederBadge = isCW ? `<span class="badge cw">[CW]</span> ` : '';
+
+    return `<tr class="${s.stock === 0 && s.stock_label !== 'Non Reçu' ? 'stock-zero' : ''}">
+      <td>${breederBadge}${s.breeder.replace('[CW] ','')}</td>
+      <td class="td-var" title="${s.variete}">${s.variete}</td>
+      <td class="td-cross" title="${s.croisement}">${s.croisement || '<span style="color:var(--text3)">—</span>'}</td>
+      <td><span class="badge ${s.sexe === 'Féminisée' ? 'fem' : 'reg'}">${s.sexe === 'Féminisée' ? 'FÉM' : 'RÉG'}</span></td>
+      <td>
+        <div class="flo-cell">
+          <div class="flo-mini"><div class="flo-fill" style="width:${floW}%"></div></div>
+          <span class="flo-text">${s.flo_min}–${s.flo_max}j</span>
+        </div>
+      </td>
+      <td class="td-mono">${packStr}</td>
+      <td class="td-mono">${prixStr}</td>
+      <td><span class="stock-chip ${stockClass(s)}">${s.stock_label}</span></td>
+      <td class="td-dim">${s.date_achat || '—'}</td>
+      <td class="${ageClass(s.jours_stock)} td-mono">${formatAge(s.jours_stock)}</td>
+    </tr>`;
+  }).join('');
+
+  renderPagination();
+}
+
+function renderPagination() {
+  const total = filtered.length;
+  const pages = Math.ceil(total / perPage) || 1;
+  const start = (currentPage-1)*perPage+1;
+  const end = Math.min(currentPage*perPage, total);
+
+  document.getElementById('page-info').textContent = `${start}–${end} sur ${total}`;
+  document.getElementById('btn-prev').disabled = currentPage === 1;
+  document.getElementById('btn-next').disabled = currentPage === pages;
+
+  const btns = document.getElementById('page-buttons');
+  let html = '';
+  let lo = Math.max(1, currentPage-2), hi = Math.min(pages, lo+4);
+  lo = Math.max(1, hi-4);
+  if (lo > 1) html += `<button class="page-btn" onclick="goPage(1)">1</button>`;
+  if (lo > 2) html += `<span style="color:var(--text3);font-size:11px;padding:0 4px">…</span>`;
+  for (let i=lo; i<=hi; i++) html += `<button class="page-btn ${i===currentPage?'active':''}" onclick="goPage(${i})">${i}</button>`;
+  if (hi < pages-1) html += `<span style="color:var(--text3);font-size:11px;padding:0 4px">…</span>`;
+  if (hi < pages) html += `<button class="page-btn" onclick="goPage(${pages})">${pages}</button>`;
+  btns.innerHTML = html;
+}
+
+function goPage(p) { currentPage = p; renderTable(); }
+function changePage(d) { goPage(currentPage + d); }
+
+// ============================
+// MODAL
+// ============================
+function openModal() {
+  document.getElementById('modal-overlay').classList.add('open');
+}
+function closeModal() {
+  document.getElementById('modal-overlay').classList.remove('open');
+}
+function closeModalOnBg(e) {
+  if (e.target === document.getElementById('modal-overlay')) closeModal();
+}
+
+// Autocomplete breeders
+function acBreeder(val) {
+  const list = document.getElementById('ac-breeder');
+  if (!val || val.length < 2) { list.classList.remove('open'); return; }
+  const matches = [...new Set(ALL_SEEDS.map(s => s.breeder))]
+    .filter(b => b.toLowerCase().includes(val.toLowerCase())).slice(0,8);
+  if (!matches.length) { list.classList.remove('open'); return; }
+  list.innerHTML = matches.map(b => `<div class="ac-item" onclick="selectBreeder('${b.replace(/'/g,"\\'")}')"><b>${b}</b></div>`).join('');
+  list.classList.add('open');
+}
+function selectBreeder(b) {
+  document.getElementById('m-breeder').value = b;
+  document.getElementById('ac-breeder').classList.remove('open');
+}
+
+// Autocomplete parents (variete names from existing stock)
+function acParents(val) {
+  const list = document.getElementById('ac-parents');
+  if (!val || val.length < 2) { list.classList.remove('open'); return; }
+  const last = val.split(/[xX×]/).pop().trim();
+  if (last.length < 2) { list.classList.remove('open'); return; }
+  const vars = [...new Set(ALL_SEEDS.map(s => s.variete))]
+    .filter(v => v.toLowerCase().includes(last.toLowerCase())).slice(0,8);
+  if (!vars.length) { list.classList.remove('open'); return; }
+  const prefix = val.slice(0, val.lastIndexOf(last));
+  list.innerHTML = vars.map(v =>
+    `<div class="ac-item" onclick="selectParent('${prefix.replace(/'/g,"\\'")}','${v.replace(/'/g,"\\'")}')">
+      <b>${v}</b>
+      <div class="ac-sub">${(ALL_SEEDS.find(s=>s.variete===v)||{}).croisement||''}</div>
+    </div>`
+  ).join('');
+  list.classList.add('open');
+}
+function selectParent(prefix, v) {
+  document.getElementById('m-croisement').value = prefix + v;
+  document.getElementById('ac-parents').classList.remove('open');
+}
+
+// Compute prix/graine live
+function computePrix() {
+  const pack = parseFloat(document.getElementById('m-prix-pack').value) || 0;
+  const nbr = parseInt(document.getElementById('m-nbr').value) || 0;
+  const stock = parseInt(document.getElementById('m-stock').value) || nbr;
+  const pg = nbr > 0 && pack > 0 ? (pack/nbr).toFixed(2) : '—';
+  const val = nbr > 0 && pack > 0 ? ((pack/nbr)*stock).toFixed(2) : '—';
+  document.getElementById('cp-prix').textContent = pg !== '—' ? pg + '€' : '—';
+  document.getElementById('cp-valeur').textContent = val !== '—' ? val + '€' : '—';
+
+  // Age compute
+  const dateVal = document.getElementById('m-date').value;
+  if (dateVal) {
+    const d = new Date(dateVal);
+    const today = new Date('2026-02-23');
+    const jours = Math.round((today - d) / (1000*60*60*24));
+    document.getElementById('cp-age').textContent = jours > 0 ? formatAge(jours) : 'Aujourd\'hui';
+  }
+}
+
+// Bind date change too
+document.getElementById('m-date').addEventListener('input', computePrix);
+document.getElementById('m-stock').addEventListener('input', computePrix);
+
+function addPack() {
+  const breeder = document.getElementById('m-breeder').value.trim();
+  const variete = document.getElementById('m-variete').value.trim();
+  const flo_min = parseInt(document.getElementById('m-flo-min').value) || 0;
+  const flo_max = parseInt(document.getElementById('m-flo-max').value) || 0;
+  const nbr = parseInt(document.getElementById('m-nbr').value) || 0;
+  const dateVal = document.getElementById('m-date').value;
+
+  if (!breeder || !variete || !flo_min || !flo_max || !nbr || !dateVal) {
+    alert('Merci de remplir tous les champs obligatoires (*)');
+    return;
+  }
+
+  const prix_pack = parseFloat(document.getElementById('m-prix-pack').value) || 0;
+  const stock_val = parseInt(document.getElementById('m-stock').value);
+  const stock = isNaN(stock_val) ? nbr : stock_val;
+  const prix_graine = nbr > 0 && prix_pack > 0 ? Math.round((prix_pack/nbr)*100)/100 : 0;
+  const [d,m,y] = dateVal.split('-');
+  const date_str = `${y}-${m}-${d}` ? `${d}/${m}/${y}` : '';
+  const today = new Date('2026-02-23');
+  const dObj = new Date(dateVal);
+  const jours_stock = Math.max(0, Math.round((today - dObj)/(1000*60*60*24)));
+
+  const newEntry = {
+    breeder, variete,
+    croisement: document.getElementById('m-croisement').value.trim(),
+    flo_min, flo_max,
+    prix_achat: prix_pack,
+    nbr_pack: nbr,
+    prix_graine,
+    stock, stock_label: String(stock),
+    sexe: document.getElementById('m-sexe').value,
+    date_achat: date_str,
+    jours_stock,
+  };
+
+  ALL_SEEDS.unshift(newEntry);
+  closeModal();
+  applyFilters();
+  showToast(`✓ ${variete} (${breeder}) ajouté — ${stock} graines`);
+
+  // Reset form
+  ['m-breeder','m-variete','m-croisement','m-flo-min','m-flo-max','m-prix-pack','m-nbr','m-stock'].forEach(id => document.getElementById(id).value = '');
+  document.getElementById('m-date').valueAsDate = new Date();
+  document.getElementById('cp-prix').textContent = '—';
+  document.getElementById('cp-valeur').textContent = '—';
+  document.getElementById('cp-age').textContent = '—';
+}
+
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 3000);
+}
+
+// ============================
+// CSV EXPORT
+// ============================
+function exportVisible() {
+  const headers = ['Breeder','Variété','Croisement','Sexe','Flo Min','Flo Max','Prix Pack','Nbr Pack','Prix/graine','Stock','Date achat','Jours en stock'];
+  const rows = filtered.map(s => [
+    s.breeder, s.variete, s.croisement, s.sexe,
+    s.flo_min, s.flo_max, s.prix_achat, s.nbr_pack, s.prix_graine,
+    s.stock, s.date_achat, s.jours_stock
+  ]);
+  const csv = [headers, ...rows].map(r => r.map(v => `"${String(v).replace(/"/g,'""')}"`).join(',')).join('\n');
+  const a = document.createElement('a');
+  a.href = 'data:text/csv;charset=utf-8,\uFEFF' + encodeURIComponent(csv);
+  a.download = 'pikgrow-graines.csv';
+  a.click();
+}
+
+// ============================
+// CLOSE AUTOCOMPLETE ON CLICK OUTSIDE
+// ============================
+document.addEventListener('click', e => {
+  if (!e.target.closest('.autocomplete-wrap')) {
+    document.querySelectorAll('.autocomplete-list').forEach(l => l.classList.remove('open'));
+  }
+});
+
+init();
+</script>
+</body>
+</html>

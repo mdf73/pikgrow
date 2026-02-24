@@ -1,0 +1,1288 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Pik&Grow — Dashboard</title>
+<link href="https://fonts.googleapis.com/css2?family=Space+Mono:ital,wght@0,400;0,700;1,400&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0a0c0f;
+    --bg2: #0f1215;
+    --bg3: #141820;
+    --card: #131820;
+    --card2: #1a2030;
+    --border: #1e2840;
+    --border2: #253050;
+    --green: #00e676;
+    --green2: #00c853;
+    --green-dim: rgba(0,230,118,0.12);
+    --green-glow: rgba(0,230,118,0.3);
+    --teal: #00bcd4;
+    --amber: #ffab00;
+    --red: #ff5252;
+    --purple: #7c4dff;
+    --text: #e0e8f0;
+    --text2: #8a9ab0;
+    --text3: #4a5a70;
+    --mono: 'Space Mono', monospace;
+    --sans: 'DM Sans', sans-serif;
+  }
+  * { margin:0; padding:0; box-sizing:border-box; }
+  body { background:var(--bg); color:var(--text); font-family:var(--sans); min-height:100vh; overflow-x:hidden; }
+
+  /* SCROLLBAR */
+  ::-webkit-scrollbar { width:4px; }
+  ::-webkit-scrollbar-track { background:var(--bg2); }
+  ::-webkit-scrollbar-thumb { background:var(--border2); border-radius:2px; }
+
+  /* LAYOUT */
+  .app { display:flex; min-height:100vh; }
+
+  /* SIDEBAR */
+  .sidebar {
+    width:220px; min-height:100vh; background:var(--bg2);
+    border-right:1px solid var(--border);
+    display:flex; flex-direction:column;
+    position:fixed; top:0; left:0; z-index:100;
+    padding:0 0 20px 0;
+  }
+  .logo {
+    padding:22px 20px 18px;
+    border-bottom:1px solid var(--border);
+    display:flex; align-items:center; gap:10px;
+  }
+  .logo-icon {
+    width:34px; height:34px;
+    background:var(--green); border-radius:8px;
+    display:flex; align-items:center; justify-content:center;
+    font-size:18px; flex-shrink:0;
+    box-shadow:0 0 16px var(--green-glow);
+  }
+  .logo-text { font-family:var(--mono); font-size:15px; font-weight:700; color:#fff; letter-spacing:-0.5px; }
+  .logo-sub { font-size:9px; color:var(--text3); letter-spacing:2px; text-transform:uppercase; font-family:var(--mono); }
+
+  .nav { padding:12px 0; flex:1; }
+  .nav-section { padding:16px 14px 6px; font-size:9px; color:var(--text3); letter-spacing:2px; text-transform:uppercase; font-family:var(--mono); }
+  .nav-item {
+    display:flex; align-items:center; gap:10px;
+    padding:9px 20px; cursor:pointer;
+    font-size:13px; color:var(--text2);
+    transition:all 0.15s; border-left:2px solid transparent;
+    font-weight:400;
+  }
+  .nav-item:hover { color:var(--text); background:rgba(0,230,118,0.04); }
+  .nav-item.active { color:var(--green); background:var(--green-dim); border-left-color:var(--green); }
+  .nav-item .icon { font-size:16px; width:20px; text-align:center; }
+  .nav-badge { margin-left:auto; background:var(--green); color:#000; font-size:9px; font-weight:700; padding:1px 5px; border-radius:10px; font-family:var(--mono); }
+
+  .sidebar-footer { padding:14px 20px; border-top:1px solid var(--border); }
+  .version { font-family:var(--mono); font-size:10px; color:var(--text3); }
+
+  /* MAIN */
+  .main { margin-left:220px; flex:1; padding:24px 28px; min-height:100vh; }
+
+  /* TOPBAR */
+  .topbar { display:flex; align-items:center; justify-content:space-between; margin-bottom:24px; }
+  .page-title { font-family:var(--mono); font-size:20px; font-weight:700; color:#fff; }
+  .page-sub { font-size:12px; color:var(--text3); margin-top:2px; }
+  .topbar-right { display:flex; align-items:center; gap:12px; }
+  .top-badge { background:var(--card); border:1px solid var(--border); border-radius:6px; padding:6px 12px; font-family:var(--mono); font-size:11px; color:var(--text2); }
+  .top-badge span { color:var(--green); }
+  .btn-primary { background:var(--green); color:#000; border:none; border-radius:6px; padding:8px 16px; font-family:var(--mono); font-size:11px; font-weight:700; cursor:pointer; letter-spacing:0.5px; transition:all 0.15s; }
+  .btn-primary:hover { background:var(--green2); box-shadow:0 0 16px var(--green-glow); }
+
+  /* SECTION CONTROL */
+  .section { display:none; }
+  .section.active { display:block; }
+
+  /* KPI ROW */
+  .kpi-row { display:grid; grid-template-columns:repeat(5,1fr); gap:12px; margin-bottom:20px; }
+  .kpi {
+    background:var(--card); border:1px solid var(--border);
+    border-radius:10px; padding:16px;
+    transition:border-color 0.2s;
+  }
+  .kpi:hover { border-color:var(--border2); }
+  .kpi-label { font-size:10px; color:var(--text3); text-transform:uppercase; letter-spacing:1.5px; font-family:var(--mono); margin-bottom:8px; }
+  .kpi-val { font-family:var(--mono); font-size:24px; font-weight:700; color:#fff; line-height:1; }
+  .kpi-val .unit { font-size:13px; color:var(--text2); margin-left:3px; font-weight:400; }
+  .kpi-sub { font-size:11px; color:var(--text3); margin-top:6px; }
+  .kpi-trend { display:inline-flex; align-items:center; gap:3px; font-size:10px; font-family:var(--mono); margin-top:6px; }
+  .kpi-trend.up { color:var(--green); }
+  .kpi-trend.down { color:var(--red); }
+  .kpi-trend.neutral { color:var(--amber); }
+  .kpi .accent-bar { height:2px; border-radius:1px; margin-top:12px; }
+  .kpi .accent-bar.green { background:linear-gradient(90deg,var(--green),transparent); }
+  .kpi .accent-bar.teal { background:linear-gradient(90deg,var(--teal),transparent); }
+  .kpi .accent-bar.amber { background:linear-gradient(90deg,var(--amber),transparent); }
+  .kpi .accent-bar.purple { background:linear-gradient(90deg,var(--purple),transparent); }
+  .kpi .accent-bar.red { background:linear-gradient(90deg,var(--red),transparent); }
+
+  /* GRID LAYOUTS */
+  .grid-2 { display:grid; grid-template-columns:1fr 1fr; gap:16px; }
+  .grid-3 { display:grid; grid-template-columns:1fr 1fr 1fr; gap:16px; }
+  .grid-65 { display:grid; grid-template-columns:1.6fr 1fr; gap:16px; }
+  .grid-56 { display:grid; grid-template-columns:1fr 1.5fr; gap:16px; }
+
+  /* CARDS */
+  .card {
+    background:var(--card); border:1px solid var(--border);
+    border-radius:10px; padding:18px;
+    margin-bottom:16px;
+  }
+  .card-header { display:flex; align-items:center; justify-content:space-between; margin-bottom:14px; }
+  .card-title { font-family:var(--mono); font-size:11px; color:var(--text2); text-transform:uppercase; letter-spacing:1.5px; }
+  .card-title .dot { display:inline-block; width:6px; height:6px; border-radius:50%; margin-right:7px; }
+  .card-title .dot.green { background:var(--green); box-shadow:0 0 8px var(--green); }
+  .card-title .dot.teal { background:var(--teal); }
+  .card-title .dot.amber { background:var(--amber); }
+  .card-title .dot.purple { background:var(--purple); }
+  .card-badge { font-family:var(--mono); font-size:10px; padding:3px 8px; border-radius:4px; }
+  .card-badge.green { background:var(--green-dim); color:var(--green); border:1px solid rgba(0,230,118,0.2); }
+  .card-badge.teal { background:rgba(0,188,212,0.1); color:var(--teal); border:1px solid rgba(0,188,212,0.2); }
+  .card-badge.amber { background:rgba(255,171,0,0.1); color:var(--amber); border:1px solid rgba(255,171,0,0.2); }
+
+  /* TABLE */
+  .data-table { width:100%; border-collapse:collapse; }
+  .data-table th { font-family:var(--mono); font-size:9px; color:var(--text3); text-transform:uppercase; letter-spacing:1.5px; padding:6px 10px; text-align:left; border-bottom:1px solid var(--border); }
+  .data-table td { padding:9px 10px; font-size:12px; border-bottom:1px solid rgba(30,40,64,0.5); }
+  .data-table tr:last-child td { border-bottom:none; }
+  .data-table tr:hover td { background:rgba(0,230,118,0.03); }
+  .td-mono { font-family:var(--mono); }
+  .td-green { color:var(--green); font-family:var(--mono); }
+  .td-dim { color:var(--text3); }
+  .td-teal { color:var(--teal); font-family:var(--mono); }
+  .td-amber { color:var(--amber); }
+
+  /* STAR RATING */
+  .stars { color:var(--amber); font-size:11px; }
+
+  /* PROGRESS BAR */
+  .prog-bar { height:4px; background:var(--border); border-radius:2px; margin-top:4px; }
+  .prog-fill { height:100%; border-radius:2px; }
+  .prog-fill.green { background:linear-gradient(90deg,var(--green2),var(--green)); }
+  .prog-fill.amber { background:var(--amber); }
+  .prog-fill.red { background:var(--red); }
+  .prog-fill.teal { background:var(--teal); }
+  .prog-fill.purple { background:var(--purple); }
+
+  /* TIMELINE / CALENDRIER */
+  .timeline-row { display:flex; align-items:flex-start; gap:12px; padding:10px 0; border-bottom:1px solid rgba(30,40,64,0.5); }
+  .timeline-row:last-child { border-bottom:none; }
+  .tl-date { font-family:var(--mono); font-size:10px; color:var(--text3); min-width:80px; padding-top:2px; }
+  .tl-dot { width:8px; height:8px; border-radius:50%; margin-top:4px; flex-shrink:0; }
+  .tl-content { flex:1; }
+  .tl-action { font-size:12px; color:var(--text); }
+  .tl-plant { font-size:11px; color:var(--text3); margin-top:1px; }
+
+  /* PHASE BADGE */
+  .phase {
+    display:inline-block; font-family:var(--mono); font-size:9px;
+    padding:2px 7px; border-radius:3px; text-transform:uppercase; letter-spacing:1px;
+  }
+  .phase.veg { background:rgba(0,230,118,0.12); color:var(--green); border:1px solid rgba(0,230,118,0.2); }
+  .phase.flo { background:rgba(255,171,0,0.1); color:var(--amber); border:1px solid rgba(255,171,0,0.2); }
+  .phase.harvest { background:rgba(0,188,212,0.1); color:var(--teal); border:1px solid rgba(0,188,212,0.2); }
+  .phase.stock { background:rgba(124,77,255,0.1); color:var(--purple); border:1px solid rgba(124,77,255,0.2); }
+
+  /* RATIO GAUGE */
+  .ratio-row { display:flex; align-items:center; gap:10px; padding:7px 0; border-bottom:1px solid rgba(30,40,64,0.5); }
+  .ratio-row:last-child { border-bottom:none; }
+  .ratio-rank { font-family:var(--mono); font-size:11px; color:var(--text3); min-width:20px; }
+  .ratio-name { flex:1; font-size:12px; }
+  .ratio-bar-wrap { width:120px; }
+  .ratio-val { font-family:var(--mono); font-size:11px; color:var(--green); min-width:45px; text-align:right; }
+
+  /* EXTRACTION CARD */
+  .ext-item { display:flex; align-items:center; gap:10px; padding:8px 0; border-bottom:1px solid rgba(30,40,64,0.5); }
+  .ext-item:last-child { border-bottom:none; }
+  .ext-date { font-family:var(--mono); font-size:10px; color:var(--text3); min-width:70px; }
+  .ext-var { flex:1; font-size:12px; }
+  .ext-type { font-family:var(--mono); font-size:9px; background:rgba(0,230,118,0.08); color:var(--green); padding:2px 6px; border-radius:3px; }
+  .ext-ratio { font-family:var(--mono); font-size:12px; color:var(--green); min-width:55px; text-align:right; }
+
+  /* SEED CARD */
+  .seed-row { display:flex; align-items:center; gap:8px; padding:8px 0; border-bottom:1px solid rgba(30,40,64,0.5); }
+  .seed-row:last-child { border-bottom:none; }
+  .seed-breeder { font-size:10px; color:var(--text3); min-width:120px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .seed-var { flex:1; font-size:12px; font-weight:500; }
+  .seed-sex { font-family:var(--mono); font-size:9px; padding:1px 6px; border-radius:3px; }
+  .seed-sex.reg { background:rgba(124,77,255,0.1); color:var(--purple); }
+  .seed-sex.fem { background:rgba(255,82,82,0.1); color:var(--red); }
+  .seed-stock { font-family:var(--mono); font-size:11px; color:var(--amber); min-width:30px; text-align:right; }
+  .seed-flo { font-size:10px; color:var(--text3); min-width:60px; text-align:right; }
+
+  /* MATERIEL CARD */
+  .mat-row { display:flex; align-items:center; gap:8px; padding:8px 0; border-bottom:1px solid rgba(30,40,64,0.5); }
+  .mat-row:last-child { border-bottom:none; }
+  .mat-cat { font-family:var(--mono); font-size:9px; color:var(--text3); min-width:70px; }
+  .mat-name { flex:1; font-size:12px; }
+  .mat-age { font-family:var(--mono); font-size:11px; color:var(--text3); min-width:55px; text-align:right; }
+  .mat-price { font-family:var(--mono); font-size:11px; color:var(--amber); min-width:60px; text-align:right; }
+  .mat-state { width:8px; height:8px; border-radius:50%; flex-shrink:0; }
+  .mat-state.good { background:var(--green); }
+  .mat-state.warn { background:var(--amber); }
+  .mat-state.old { background:var(--red); }
+
+  /* BREEDING */
+  .breed-card { background:var(--card2); border:1px solid var(--border); border-radius:8px; padding:14px; margin-bottom:10px; }
+  .breed-var { font-family:var(--mono); font-size:13px; color:#fff; font-weight:700; }
+  .breed-cross { font-size:11px; color:var(--text3); margin-top:4px; }
+  .breed-tree { margin-top:10px; }
+  .breed-level { display:flex; flex-wrap:wrap; gap:6px; padding:6px 0; border-left:2px solid var(--border); padding-left:12px; margin-left:8px; }
+  .breed-level-label { font-family:var(--mono); font-size:9px; color:var(--text3); letter-spacing:1.5px; text-transform:uppercase; margin-bottom:3px; }
+  .breed-node { background:var(--bg3); border:1px solid var(--border2); border-radius:4px; padding:3px 8px; font-size:11px; }
+
+  /* CHART MINI */
+  .mini-chart { display:flex; align-items:flex-end; gap:4px; height:50px; padding:4px 0; }
+  .mini-bar { flex:1; border-radius:2px 2px 0 0; transition:all 0.3s; cursor:pointer; min-width:8px; }
+  .mini-bar:hover { opacity:0.8; }
+  .mini-bar.green { background:var(--green); }
+  .mini-bar.teal { background:var(--teal); }
+  .mini-bar.amber { background:var(--amber); }
+  .mini-bar.dim { background:var(--border2); }
+
+  /* HISTORIQUE */
+  .hist-row { display:flex; align-items:center; gap:10px; padding:8px 0; border-bottom:1px solid rgba(30,40,64,0.5); font-size:12px; }
+  .hist-row:last-child { border-bottom:none; }
+  .hist-num { font-family:var(--mono); font-size:10px; color:var(--text3); min-width:28px; }
+  .hist-var { flex:1; }
+  .hist-date { color:var(--text3); font-size:10px; min-width:90px; }
+  .hist-qty { font-family:var(--mono); color:var(--green); min-width:55px; text-align:right; }
+  .hist-ratio { font-family:var(--mono); color:var(--text3); font-size:11px; min-width:50px; text-align:right; }
+  .hist-lamp { font-family:var(--mono); font-size:9px; padding:1px 5px; border-radius:3px; background:rgba(0,188,212,0.1); color:var(--teal); }
+
+  /* STATS BAR SECTION */
+  .stat-item { display:flex; justify-content:space-between; align-items:center; padding:8px 0; border-bottom:1px solid rgba(30,40,64,0.5); }
+  .stat-item:last-child { border-bottom:none; }
+  .stat-label { font-size:12px; color:var(--text2); }
+  .stat-val { font-family:var(--mono); font-size:13px; color:#fff; }
+  .stat-val.green { color:var(--green); }
+  .stat-val.amber { color:var(--amber); }
+  .stat-val.teal { color:var(--teal); }
+
+  /* SCROLLABLE CARD */
+  .scroll-content { max-height:320px; overflow-y:auto; padding-right:4px; }
+  .scroll-content-lg { max-height:420px; overflow-y:auto; padding-right:4px; }
+
+  /* DIVIDER */
+  .divider { height:1px; background:var(--border); margin:14px 0; }
+
+  /* TAG */
+  .tag { display:inline-block; font-size:10px; padding:2px 7px; border-radius:3px; font-family:var(--mono); background:var(--bg3); color:var(--text3); border:1px solid var(--border); margin:2px; }
+
+  /* NOTA */
+  .nota { background:rgba(0,230,118,0.05); border:1px solid rgba(0,230,118,0.15); border-radius:6px; padding:10px 12px; font-size:11px; color:var(--text2); line-height:1.5; }
+
+  /* ALERT */
+  .alert { display:flex; align-items:flex-start; gap:10px; background:rgba(255,171,0,0.06); border:1px solid rgba(255,171,0,0.2); border-radius:6px; padding:10px 12px; margin-bottom:10px; font-size:12px; }
+  .alert .alert-icon { font-size:16px; flex-shrink:0; }
+  .alert-title { font-weight:600; color:var(--amber); margin-bottom:2px; }
+  .alert-body { color:var(--text2); }
+
+  /* CHART BARS */
+  .chart-bar-wrap {
+    flex:1; display:flex; flex-direction:column; align-items:center;
+    justify-content:flex-end; height:144px; cursor:pointer; position:relative;
+  }
+  .chart-bar {
+    width:100%; border-radius:3px 3px 0 0;
+    transition:filter 0.15s, opacity 0.15s;
+    min-height:3px;
+  }
+  .chart-bar.hps {
+    background:linear-gradient(180deg, rgba(255,171,0,0.7) 0%, rgba(255,171,0,0.4) 100%);
+    border-top:1px solid rgba(255,171,0,0.8);
+  }
+  .chart-bar.led {
+    background:linear-gradient(180deg, var(--green) 0%, rgba(0,200,83,0.5) 100%);
+    border-top:1px solid var(--green);
+    box-shadow:0 -2px 8px rgba(0,230,118,0.3);
+  }
+  .chart-bar-wrap:hover .chart-bar { filter:brightness(1.3); }
+  .chart-label {
+    flex:1; text-align:center;
+    font-family:var(--mono); font-size:9px; color:var(--text3);
+  }
+
+  /* MOBILE */
+  @media (max-width:900px) {
+    .sidebar { display:none; }
+    .main { margin-left:0; padding:16px; }
+    .kpi-row { grid-template-columns:repeat(2,1fr); }
+    .grid-2,.grid-3,.grid-65,.grid-56 { grid-template-columns:1fr; }
+  }
+</style>
+</head>
+<body>
+<div class="app">
+
+<!-- SIDEBAR -->
+<nav class="sidebar">
+  <div class="logo">
+    <div class="logo-icon">🌿</div>
+    <div>
+      <div class="logo-text">Pik&Grow</div>
+      <div class="logo-sub">v2.6.1</div>
+    </div>
+  </div>
+  <div class="nav">
+    <div class="nav-section">Principal</div>
+    <div class="nav-item active" onclick="showSection('dashboard')"><span class="icon">📊</span> Dashboard</div>
+    <div class="nav-item" onclick="showSection('cultures')"><span class="icon">🌱</span> Cultures <span class="nav-badge">EN COURS</span></div>
+    <div class="nav-item" onclick="showSection('calendrier')"><span class="icon">📅</span> Calendrier</div>
+    <div class="nav-section">Stocks</div>
+    <div class="nav-item" onclick="showSection('stock')"><span class="icon">🏺</span> Stock Fleurs</div>
+    <div class="nav-item" onclick="showSection('graines')"><span class="icon">🫘</span> Graines <span class="nav-badge">715</span></div>
+    <div class="nav-section">Production</div>
+    <div class="nav-item" onclick="showSection('extractions')"><span class="icon">💎</span> Extractions</div>
+    <div class="nav-item" onclick="showSection('historique')"><span class="icon">📜</span> Historique</div>
+    <div class="nav-section">Avancé</div>
+    <div class="nav-item" onclick="showSection('breeding')"><span class="icon">🧬</span> Breeding</div>
+    <div class="nav-item" onclick="showSection('materiel')"><span class="icon">🔧</span> Matériel</div>
+    <div class="nav-item" onclick="showSection('rentabilite')"><span class="icon">💰</span> Rentabilité</div>
+  </div>
+  <div class="sidebar-footer">
+    <div class="version">Pik&Grow © 2026</div>
+  </div>
+</nav>
+
+<!-- MAIN -->
+<main class="main">
+
+<!-- ==================== DASHBOARD ==================== -->
+<div class="section active" id="sec-dashboard">
+  <div class="topbar">
+    <div>
+      <div class="page-title">Dashboard</div>
+      <div class="page-sub">Vue globale · Données au 23 février 2026</div>
+    </div>
+    <div class="topbar-right">
+      <div class="top-badge">Session en cours · <span>Cycle #38</span></div>
+      <button class="btn-primary">+ Nouveau cycle</button>
+    </div>
+  </div>
+
+  <!-- KPIs PRINCIPAUX -->
+  <div class="kpi-row">
+    <div class="kpi">
+      <div class="kpi-label">Stock Fleurs</div>
+      <div class="kpi-val">195<span class="unit">g</span></div>
+      <div class="kpi-sub">5 variétés · récolte Jun 2025</div>
+      <div class="kpi-trend neutral">→ ~250j de stock restant</div>
+      <div class="accent-bar green"></div>
+    </div>
+    <div class="kpi">
+      <div class="kpi-label">Graines en stock</div>
+      <div class="kpi-val">715</div>
+      <div class="kpi-sub">479 régu. · 236 fém.</div>
+      <div class="kpi-trend neutral">42 variétés · valeur 2 469€</div>
+      <div class="accent-bar amber"></div>
+    </div>
+    <div class="kpi">
+      <div class="kpi-label">Rosin extrait 2026</div>
+      <div class="kpi-val">45.74<span class="unit">g</span></div>
+      <div class="kpi-sub">280g pressés · 14 sessions</div>
+      <div class="kpi-trend up">↑ Ratio moy. 16.4%</div>
+      <div class="accent-bar teal"></div>
+    </div>
+    <div class="kpi">
+      <div class="kpi-label">Production totale</div>
+      <div class="kpi-val">6 495<span class="unit">g</span></div>
+      <div class="kpi-sub">Depuis 2015 · 38 sessions</div>
+      <div class="kpi-trend up">↑ +487g session 2025</div>
+      <div class="accent-bar purple"></div>
+    </div>
+    <div class="kpi">
+      <div class="kpi-label">Ratio LED moyen</div>
+      <div class="kpi-val">0.852<span class="unit">g/W</span></div>
+      <div class="kpi-sub">vs 0.310 HPS</div>
+      <div class="kpi-trend up">↑ +175% vs HPS</div>
+      <div class="accent-bar green"></div>
+    </div>
+  </div>
+
+  <!-- GRAPHIQUE RÉCOLTES PAR ANNÉE -->
+  <div class="card" style="margin-bottom:16px">
+    <div class="card-header">
+      <div class="card-title"><span class="dot green"></span>Récoltes par année <span style="color:var(--text3);font-weight:400">— 2015 → 2025</span></div>
+      <div style="display:flex;gap:8px;align-items:center">
+        <div style="display:flex;align-items:center;gap:5px"><div style="width:10px;height:10px;border-radius:2px;background:rgba(255,171,0,0.5)"></div><span style="font-size:10px;color:var(--text3)">HPS</span></div>
+        <div style="display:flex;align-items:center;gap:5px"><div style="width:10px;height:10px;border-radius:2px;background:var(--green)"></div><span style="font-size:10px;color:var(--text3)">LED</span></div>
+      </div>
+    </div>
+    <div id="chart-container" style="position:relative;padding:0 0 8px 44px">
+      <!-- Y axis labels -->
+      <div style="position:absolute;left:0;top:0;bottom:28px;display:flex;flex-direction:column;justify-content:space-between;padding:4px 0">
+        <span style="font-family:var(--mono);font-size:9px;color:var(--text3)">1000</span>
+        <span style="font-family:var(--mono);font-size:9px;color:var(--text3)">750</span>
+        <span style="font-family:var(--mono);font-size:9px;color:var(--text3)">500</span>
+        <span style="font-family:var(--mono);font-size:9px;color:var(--text3)">250</span>
+        <span style="font-family:var(--mono);font-size:9px;color:var(--text3)">0</span>
+      </div>
+      <!-- Grid lines -->
+      <div style="position:relative;height:160px;display:flex;align-items:flex-end;gap:8px;border-bottom:1px solid var(--border)">
+        <div style="position:absolute;left:0;right:0;top:0;bottom:0;pointer-events:none">
+          <div style="position:absolute;left:0;right:0;top:0%;border-top:1px dashed rgba(30,40,64,0.8)"></div>
+          <div style="position:absolute;left:0;right:0;top:25%;border-top:1px dashed rgba(30,40,64,0.8)"></div>
+          <div style="position:absolute;left:0;right:0;top:50%;border-top:1px dashed rgba(30,40,64,0.8)"></div>
+          <div style="position:absolute;left:0;right:0;top:75%;border-top:1px dashed rgba(30,40,64,0.8)"></div>
+        </div>
+        <!-- Bars — max 920g = 100% = 144px -->
+        <div class="chart-bar-wrap" data-tip="2015 · HPS · 187g">
+          <div class="chart-bar hps" style="height:calc(187/920*144px)"></div>
+        </div>
+        <div class="chart-bar-wrap" data-tip="2016 · HPS · 595g">
+          <div class="chart-bar hps" style="height:calc(595/920*144px)"></div>
+        </div>
+        <div class="chart-bar-wrap" data-tip="2017 · HPS · 516g">
+          <div class="chart-bar hps" style="height:calc(516/920*144px)"></div>
+        </div>
+        <div class="chart-bar-wrap" data-tip="2018 · HPS · 330g">
+          <div class="chart-bar hps" style="height:calc(330/920*144px)"></div>
+        </div>
+        <div class="chart-bar-wrap" data-tip="2019 · HPS · 545g">
+          <div class="chart-bar hps" style="height:calc(545/920*144px)"></div>
+        </div>
+        <div class="chart-bar-wrap" data-tip="2020 · HPS → LED · 226g">
+          <div class="chart-bar hps" style="height:calc(226/920*144px)"></div>
+        </div>
+        <div class="chart-bar-wrap" data-tip="2021 · LED · 920g">
+          <div class="chart-bar led" style="height:calc(920/920*144px)"></div>
+        </div>
+        <div class="chart-bar-wrap" data-tip="2022 · LED · 920g">
+          <div class="chart-bar led" style="height:calc(920/920*144px)"></div>
+        </div>
+        <div class="chart-bar-wrap" data-tip="2023 · LED · 720g">
+          <div class="chart-bar led" style="height:calc(720/920*144px)"></div>
+        </div>
+        <div class="chart-bar-wrap" data-tip="2024 · LED · 906g">
+          <div class="chart-bar led" style="height:calc(906/920*144px)"></div>
+        </div>
+        <div class="chart-bar-wrap" data-tip="2025 · LED · 630g (partiel)" style="opacity:0.7">
+          <div class="chart-bar led" style="height:calc(630/920*144px);background:repeating-linear-gradient(45deg,var(--green),var(--green) 3px,rgba(0,230,118,0.2) 3px,rgba(0,230,118,0.2) 6px)"></div>
+        </div>
+        <!-- Tooltip -->
+        <div id="chart-tooltip" style="display:none;position:absolute;background:var(--card2);border:1px solid var(--border2);border-radius:6px;padding:6px 10px;font-family:var(--mono);font-size:11px;color:var(--text);white-space:nowrap;pointer-events:none;z-index:10;bottom:calc(100% + 8px);transform:translateX(-50%);transition:left 0.1s"></div>
+      </div>
+      <!-- X axis labels -->
+      <div style="display:flex;gap:8px;margin-top:6px">
+        <div class="chart-label">2015</div>
+        <div class="chart-label">2016</div>
+        <div class="chart-label">2017</div>
+        <div class="chart-label">2018</div>
+        <div class="chart-label">2019</div>
+        <div class="chart-label">2020</div>
+        <div class="chart-label">2021</div>
+        <div class="chart-label">2022</div>
+        <div class="chart-label">2023</div>
+        <div class="chart-label">2024</div>
+        <div class="chart-label">2025</div>
+      </div>
+    </div>
+    <!-- Annotations -->
+    <div style="display:flex;gap:20px;margin-top:8px;padding-left:44px">
+      <div style="font-size:11px;color:var(--text3)">🏆 Record : <span style="color:var(--green);font-family:var(--mono)">920g</span> (2021 & 2022)</div>
+      <div style="font-size:11px;color:var(--text3)">📈 Moy. LED : <span style="color:var(--green);font-family:var(--mono)">819g/an</span> vs HPS <span style="color:var(--amber);font-family:var(--mono)">400g/an</span></div>
+      <div style="font-size:11px;color:var(--text3)">⚡ Passage LED : <span style="color:var(--teal);font-family:var(--mono)">2021</span></div>
+      <div style="font-size:11px;color:var(--text3)">░ 2025 partiel (session en cours)</div>
+    </div>
+  </div>
+
+  <div class="grid-65">
+    <!-- STATS RAPIDES + DERNIÈRES CULTURES -->
+    <div class="card">
+      <div class="card-header">
+        <div class="card-title"><span class="dot green"></span>Dernières Sessions</div>
+        <div class="card-badge green">38 cycles</div>
+      </div>
+      <table class="data-table">
+        <thead>
+          <tr><th>#</th><th>Variété(s)</th><th>Période</th><th>Qté</th><th>Lampe</th><th>g/W</th></tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td class="td-mono td-dim">38</td>
+            <td>B-45 · Chemtex · Candy Dog (3)</td>
+            <td class="td-dim" style="font-size:10px">Jun 2025 – en cours</td>
+            <td><span class="phase flo">En cours</span></td>
+            <td><span class="hist-lamp">LED</span></td>
+            <td class="td-mono td-dim">—</td>
+          </tr>
+          <tr>
+            <td class="td-mono td-dim">37</td>
+            <td>B-45 · Gorilla Zkittlez · Ivory Breath</td>
+            <td class="td-dim" style="font-size:10px">Jan – Jun 2025</td>
+            <td class="td-green td-mono">487g</td>
+            <td><span class="hist-lamp">LED</span></td>
+            <td class="td-mono">0.81</td>
+          </tr>
+          <tr>
+            <td class="td-mono td-dim">36</td>
+            <td>Candy Dog · Chemtex</td>
+            <td class="td-dim" style="font-size:10px">2024</td>
+            <td class="td-green td-mono">320g</td>
+            <td><span class="hist-lamp">LED</span></td>
+            <td class="td-mono">0.73</td>
+          </tr>
+        </tbody>
+      </table>
+      <div class="divider"></div>
+      <div class="card-title" style="margin-bottom:10px"><span class="dot teal"></span>Performance g/W par lampe</div>
+      <div style="display:flex;gap:20px">
+        <div style="flex:1">
+          <div style="font-size:10px;color:var(--text3);margin-bottom:5px;font-family:var(--mono)">LED</div>
+          <div style="font-family:var(--mono);font-size:20px;color:var(--green);font-weight:700">0.852</div>
+          <div class="prog-bar"><div class="prog-fill green" style="width:85%"></div></div>
+        </div>
+        <div style="flex:1">
+          <div style="font-size:10px;color:var(--text3);margin-bottom:5px;font-family:var(--mono)">HPS</div>
+          <div style="font-family:var(--mono);font-size:20px;color:var(--amber);font-weight:700">0.310</div>
+          <div class="prog-bar"><div class="prog-fill amber" style="width:31%"></div></div>
+        </div>
+        <div style="flex:1">
+          <div style="font-size:10px;color:var(--text3);margin-bottom:5px;font-family:var(--mono)">Global</div>
+          <div style="font-family:var(--mono);font-size:20px;color:var(--teal);font-weight:700">0.564</div>
+          <div class="prog-bar"><div class="prog-fill teal" style="width:56%"></div></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- STOCK + CLASSEMENT -->
+    <div>
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title"><span class="dot green"></span>Stock Fleurs</div>
+          <div class="card-badge green">195g</div>
+        </div>
+        <table class="data-table">
+          <thead><tr><th>Variété</th><th>Âge</th><th>Qté</th></tr></thead>
+          <tbody>
+            <tr><td>Ivory Breath fem</td><td class="td-dim">8m 5j</td><td class="td-green td-mono">32g</td></tr>
+            <tr><td>B-45 (3)</td><td class="td-dim">8m 5j</td><td class="td-green td-mono">32g</td></tr>
+            <tr><td>Chemtex (2)</td><td class="td-dim">8m 5j</td><td class="td-green td-mono">39g</td></tr>
+            <tr><td>Gorilla Zkittlez (2)</td><td class="td-dim">8m 5j</td><td class="td-green td-mono">42g</td></tr>
+            <tr><td>Candy Dog (2)</td><td class="td-dim">8m 5j</td><td class="td-green td-mono">50g</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="card" style="margin-top:0">
+        <div class="card-header">
+          <div class="card-title"><span class="dot amber"></span>Top Variétés</div>
+        </div>
+        <table class="data-table">
+          <thead><tr><th>#</th><th>Variété</th><th>Note</th></tr></thead>
+          <tbody>
+            <tr><td class="td-mono td-dim">1</td><td><strong>B-45</strong> <span class="td-dim" style="font-size:10px">Silent Seeds</span></td><td class="stars">⭐⭐⭐⭐⭐</td></tr>
+            <tr><td class="td-mono td-dim">2</td><td>Mimo T <span class="td-dim" style="font-size:10px">High Chameleon</span></td><td class="stars">⭐⭐⭐⭐⭐</td></tr>
+            <tr><td class="td-mono td-dim">3</td><td>Açai Jelly <span class="td-dim" style="font-size:10px">Silent Seeds</span></td><td class="stars">⭐⭐⭐⭐⭐</td></tr>
+            <tr><td class="td-mono td-dim">4</td><td>Zkittlez 2.0</td><td class="stars">⭐⭐⭐⭐</td></tr>
+            <tr><td class="td-mono td-dim">5</td><td>Candy Dog</td><td class="stars">⭐⭐⭐⭐</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- ROSIN + CONSO + GRAINES -->
+  <div class="grid-3">
+    <div class="card">
+      <div class="card-header">
+        <div class="card-title"><span class="dot teal"></span>Rosin 2026</div>
+        <div class="card-badge teal">14 sessions</div>
+      </div>
+      <div style="display:flex;align-items:baseline;gap:8px;margin-bottom:12px">
+        <div style="font-family:var(--mono);font-size:32px;color:var(--green);font-weight:700;line-height:1">45.74<span style="font-size:14px;color:var(--text2);margin-left:3px">g</span></div>
+        <div style="font-size:11px;color:var(--text3)">extraits sur 280g pressés</div>
+      </div>
+      <div class="prog-bar" style="margin-bottom:12px"><div class="prog-fill teal" style="width:16.4%"></div></div>
+      <div class="stat-item"><span class="stat-label">Ratio moyen</span><span class="stat-val teal">16.4%</span></div>
+      <div class="stat-item"><span class="stat-label">Ratio max (B-45)</span><span class="stat-val green">23.4%</span></div>
+      <div class="stat-item"><span class="stat-label">Rosin/session</span><span class="stat-val">3.27g</span></div>
+    </div>
+    <div class="card">
+      <div class="card-header">
+        <div class="card-title"><span class="dot green"></span>Conso Rosin 2024</div>
+        <div class="card-badge green">191 jours</div>
+      </div>
+      <div style="display:flex;align-items:baseline;gap:8px;margin-bottom:12px">
+        <div style="font-family:var(--mono);font-size:32px;color:var(--amber);font-weight:700;line-height:1">4.39<span style="font-size:14px;color:var(--text2);margin-left:3px">g/mois</span></div>
+      </div>
+      <div class="stat-item"><span class="stat-label">Total consommé</span><span class="stat-val green">26.36g</span></div>
+      <div class="stat-item"><span class="stat-label">/ semaine</span><span class="stat-val">0.966g</span></div>
+      <div class="stat-item"><span class="stat-label">Stock restant</span><span class="stat-val teal">~250j</span></div>
+    </div>
+    <div class="card">
+      <div class="card-header">
+        <div class="card-title"><span class="dot amber"></span>Graines</div>
+      </div>
+      <div style="display:flex;align-items:baseline;gap:8px;margin-bottom:12px">
+        <div style="font-family:var(--mono);font-size:32px;color:var(--amber);font-weight:700;line-height:1">715<span style="font-size:14px;color:var(--text2);margin-left:5px">graines</span></div>
+      </div>
+      <div class="prog-bar" style="margin-bottom:12px">
+        <div style="height:4px;border-radius:2px;background:linear-gradient(90deg,var(--purple) 67%,var(--red) 67%)"></div>
+      </div>
+      <div class="stat-item"><span class="stat-label">Régulières</span><span class="stat-val" style="color:var(--purple)">479 (67%)</span></div>
+      <div class="stat-item"><span class="stat-label">Féminisées</span><span class="stat-val" style="color:var(--red)">236 (33%)</span></div>
+      <div class="stat-item"><span class="stat-label">Valeur stock</span><span class="stat-val green">2 469€</span></div>
+    </div>
+  </div>
+</div>
+
+<!-- ==================== CULTURES ==================== -->
+<div class="section" id="sec-cultures">
+  <div class="topbar">
+    <div>
+      <div class="page-title">Cultures en cours</div>
+      <div class="page-sub">Suivi temps réel · Session #38</div>
+    </div>
+    <div class="topbar-right">
+      <button class="btn-primary">+ Ajouter plant</button>
+    </div>
+  </div>
+
+  <div class="alert">
+    <div class="alert-icon">⚠️</div>
+    <div>
+      <div class="alert-title">Floraison en cours — Semaine 8</div>
+      <div class="alert-body">B-45 (3), Chemtex (3), Candy Dog (3) — Récolte estimée : Mars 2026. Vérifier les trichomes cette semaine.</div>
+    </div>
+  </div>
+
+  <div class="grid-2">
+    <div class="card">
+      <div class="card-header">
+        <div class="card-title"><span class="dot amber"></span>Plants actifs — Tente 120x120</div>
+        <div class="card-badge amber">Floraison</div>
+      </div>
+      <table class="data-table">
+        <thead><tr><th>Variété</th><th>Début</th><th>Phase</th><th>Jours flo</th><th>Prev.</th></tr></thead>
+        <tbody>
+          <tr>
+            <td><strong>B-45 (3)</strong></td>
+            <td class="td-dim">Jun 2025</td>
+            <td><span class="phase flo">Flo</span></td>
+            <td class="td-mono">~240j</td>
+            <td class="td-green">60g</td>
+          </tr>
+          <tr>
+            <td><strong>Chemtex (3)</strong></td>
+            <td class="td-dim">Jun 2025</td>
+            <td><span class="phase flo">Flo</span></td>
+            <td class="td-mono">~240j</td>
+            <td class="td-green">62g</td>
+          </tr>
+          <tr>
+            <td><strong>Candy Dog (3)</strong></td>
+            <td class="td-dim">Jun 2025</td>
+            <td><span class="phase flo">Flo</span></td>
+            <td class="td-mono">~240j</td>
+            <td class="td-green">64g</td>
+          </tr>
+        </tbody>
+      </table>
+      <div class="divider"></div>
+      <div style="display:flex;justify-content:space-between;align-items:center">
+        <div style="font-size:11px;color:var(--text3)">Progression floraison estimée</div>
+        <div style="font-family:var(--mono);font-size:11px;color:var(--amber)">~87%</div>
+      </div>
+      <div class="prog-bar" style="margin-top:6px"><div class="prog-fill amber" style="width:87%"></div></div>
+    </div>
+
+    <div class="card">
+      <div class="card-header">
+        <div class="card-title"><span class="dot green"></span>Paramètres Tente</div>
+      </div>
+      <div class="stat-item"><span class="stat-label">Lampe</span><span class="stat-val teal">Cresciences "Frugal Four" 440W</span></div>
+      <div class="stat-item"><span class="stat-label">+ Strips</span><span class="stat-val" style="font-size:11px">FluxStrip Cspec 4x150W</span></div>
+      <div class="stat-item"><span class="stat-label">Puissance totale</span><span class="stat-val">1040W</span></div>
+      <div class="stat-item"><span class="stat-label">Type culture</span><span class="stat-val">LED / Organique</span></div>
+      <div class="stat-item"><span class="stat-label">Engrais</span><span class="stat-val">APTUS / TCO</span></div>
+      <div class="stat-item"><span class="stat-label">Prévision récolte</span><span class="stat-val green">~186g (487g session)</span></div>
+      <div class="divider"></div>
+      <div class="nota">💡 Dernier historique : session précédente identique = 487g total, ratio 0.47 g/W. Objectif cycle en cours : maintenir ou dépasser.</div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-header">
+      <div class="card-title"><span class="dot teal"></span>Historique culture 120x120 — Sessions récentes</div>
+    </div>
+    <table class="data-table">
+      <thead><tr><th>#</th><th>Variété</th><th>Plants</th><th>Durée</th><th>Qté/plant</th><th>Total</th><th>g/W</th><th>Engrais</th></tr></thead>
+      <tbody>
+        <tr><td class="td-mono td-dim">37</td><td>B-45 + Gorilla Zkittlez + Ivory Breath</td><td class="td-mono">8</td><td class="td-mono">136j</td><td class="td-green td-mono">61–64g</td><td class="td-green td-mono">487g</td><td class="td-mono">0.81</td><td class="td-dim">APTUS</td></tr>
+        <tr><td class="td-mono td-dim">36</td><td>B-45 + Candy Dog + Chemtex</td><td class="td-mono">8</td><td class="td-mono">132j</td><td class="td-green td-mono">56–67g</td><td class="td-green td-mono">487g</td><td class="td-mono">0.78</td><td class="td-dim">APTUS</td></tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<!-- ==================== CALENDRIER ==================== -->
+<div class="section" id="sec-calendrier">
+  <div class="topbar">
+    <div>
+      <div class="page-title">Calendrier de Culture</div>
+      <div class="page-sub">Suivi jour par jour · Session 2025</div>
+    </div>
+  </div>
+
+  <div class="grid-2">
+    <div class="card">
+      <div class="card-header">
+        <div class="card-title"><span class="dot green"></span>Journal — Début de session 2025</div>
+      </div>
+      <div class="scroll-content-lg">
+        <div class="timeline-row">
+          <div class="tl-date">31 Jan 2025</div>
+          <div class="tl-dot" style="background:var(--green);box-shadow:0 0 6px var(--green)"></div>
+          <div class="tl-content">
+            <div class="tl-action">Graine → verre d'eau à 18h</div>
+            <div class="tl-plant">B-45 (2) · Ivory Breath</div>
+          </div>
+        </div>
+        <div class="timeline-row">
+          <div class="tl-date">02 Fév 2025</div>
+          <div class="tl-dot" style="background:var(--teal)"></div>
+          <div class="tl-content">
+            <div class="tl-action">Pop Seed ✓</div>
+            <div class="tl-plant">B-45 (2) · Ivory Breath</div>
+          </div>
+        </div>
+        <div class="timeline-row">
+          <div class="tl-date">03 Fév 2025</div>
+          <div class="tl-dot" style="background:var(--green)"></div>
+          <div class="tl-content">
+            <div class="tl-action">Repiquage en pot 1L</div>
+          </div>
+        </div>
+        <div class="timeline-row">
+          <div class="tl-date">04 Fév 2025</div>
+          <div class="tl-dot" style="background:var(--amber)"></div>
+          <div class="tl-content">
+            <div class="tl-action">Chemtex (2) — Graine → verre d'eau</div>
+            <div class="tl-plant">18/6 — Lampe à 10%</div>
+          </div>
+        </div>
+        <div class="timeline-row">
+          <div class="tl-date">04 Fév 2025</div>
+          <div class="tl-dot" style="background:var(--red)"></div>
+          <div class="tl-content">
+            <div class="tl-action">⚠️ Arrosage violent — Graine sortie, remise correctement</div>
+            <div class="tl-plant">Ivory Breath — incident géré</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-header">
+        <div class="card-title"><span class="dot amber"></span>Récap Session #37</div>
+      </div>
+      <table class="data-table">
+        <thead><tr><th>Variété</th><th>Flo Min/Max</th><th>Durée</th><th>Poids</th></tr></thead>
+        <tbody>
+          <tr><td>B-45 (2)</td><td class="td-dim">58-65j</td><td class="td-mono">136j</td><td class="td-green">61g</td></tr>
+          <tr><td>Chemtex (2)</td><td class="td-dim">58-63j</td><td class="td-mono">132j</td><td class="td-green">67g</td></tr>
+          <tr><td>Candy Dog (2)</td><td class="td-dim">58-63j</td><td class="td-mono">124j</td><td class="td-green">56g</td></tr>
+          <tr><td>Gorilla Zkittlez (2)</td><td class="td-dim">56-63j</td><td class="td-mono">124j</td><td class="td-green">64g</td></tr>
+          <tr><td>Ivory Breath</td><td class="td-dim">55-65j</td><td class="td-mono">136j</td><td class="td-green">53g</td></tr>
+          <tr><td>B-45 (3)</td><td class="td-dim">58-65j</td><td class="td-mono">116j</td><td class="td-green">60g</td></tr>
+          <tr><td>Chemtex (3)</td><td class="td-dim">58-63j</td><td class="td-mono">114j</td><td class="td-green">62g</td></tr>
+          <tr><td>Candy Dog (3)</td><td class="td-dim">58-63j</td><td class="td-mono">115j</td><td class="td-green">64g</td></tr>
+          <tr><td colspan="3"><strong>Total session</strong></td><td class="td-green"><strong>487g</strong></td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<!-- ==================== STOCK ==================== -->
+<div class="section" id="sec-stock">
+  <div class="topbar">
+    <div>
+      <div class="page-title">Stock Fleurs & Hash</div>
+      <div class="page-sub">Inventaire actuel · Conservation & suivi</div>
+    </div>
+  </div>
+  <div class="kpi-row" style="grid-template-columns:repeat(4,1fr)">
+    <div class="kpi"><div class="kpi-label">Stock global</div><div class="kpi-val">195<span class="unit">g</span></div><div class="accent-bar green"></div></div>
+    <div class="kpi"><div class="kpi-label">Durée moy stock</div><div class="kpi-val">250<span class="unit">j</span></div><div class="accent-bar teal"></div></div>
+    <div class="kpi"><div class="kpi-label">Rosin restant</div><div class="kpi-val">5.25<span class="unit">g</span></div><div class="accent-bar amber"></div></div>
+    <div class="kpi"><div class="kpi-label">Extractions rest.</div><div class="kpi-val">1.60<span class="unit">g</span></div><div class="accent-bar purple"></div></div>
+  </div>
+  <div class="grid-2">
+    <div class="card">
+      <div class="card-header"><div class="card-title"><span class="dot green"></span>Fleurs en Stock</div></div>
+      <table class="data-table">
+        <thead><tr><th>Variété</th><th>Breeder</th><th>Date Récolte</th><th>Âge</th><th>Qté</th><th>Rosin est.</th></tr></thead>
+        <tbody>
+          <tr><td>Ivory Breath fem</td><td class="td-dim">AFC</td><td class="td-dim">18/06/25</td><td class="td-dim">8m 5j</td><td class="td-green">32g</td><td class="td-teal">5.25g</td></tr>
+          <tr><td>B-45 (3)</td><td class="td-dim">Silent Seeds</td><td class="td-dim">18/06/25</td><td class="td-dim">8m 5j</td><td class="td-green">32g</td><td class="td-teal">5.25g</td></tr>
+          <tr><td>Chemtex (2)</td><td class="td-dim">NOK</td><td class="td-dim">18/06/25</td><td class="td-dim">8m 5j</td><td class="td-green">39g</td><td class="td-teal">6.40g</td></tr>
+          <tr><td>Gorilla Zkittlez (2)</td><td class="td-dim">Barney's</td><td class="td-dim">18/06/25</td><td class="td-dim">8m 5j</td><td class="td-green">42g</td><td class="td-teal">6.89g</td></tr>
+          <tr><td>Candy Dog (2)</td><td class="td-dim">NOK</td><td class="td-dim">18/06/25</td><td class="td-dim">8m 5j</td><td class="td-green">50g</td><td class="td-teal">8.20g</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="card">
+      <div class="card-header"><div class="card-title"><span class="dot teal"></span>Hash en Stock</div></div>
+      <table class="data-table">
+        <thead><tr><th>Nom</th><th>Date</th><th>Variété(s)</th><th>Âge</th><th>Qté</th></tr></thead>
+        <tbody>
+          <tr><td>iceO</td><td class="td-dim">19/01/25</td><td class="td-dim">Multivar</td><td class="td-dim">13m 4j</td><td class="td-teal">8g</td></tr>
+          <tr><td>iceO</td><td class="td-dim">23/11/25</td><td class="td-dim">Multivar Manuc + Wpff exte</td><td class="td-dim">3m 0j</td><td class="td-teal">10g</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<!-- ==================== GRAINES ==================== -->
+<div class="section" id="sec-graines">
+  <div class="topbar">
+    <div>
+      <div class="page-title">Catalogue & Stock Graines</div>
+      <div class="page-sub">715 graines · 42 variétés · 15 breeders actifs</div>
+    </div>
+    <div class="topbar-right">
+      <button class="btn-primary">+ Ajouter variété</button>
+    </div>
+  </div>
+  <div class="kpi-row" style="grid-template-columns:repeat(5,1fr)">
+    <div class="kpi"><div class="kpi-label">Breeders totaux</div><div class="kpi-val">24</div><div class="accent-bar green"></div></div>
+    <div class="kpi"><div class="kpi-label">Variétés totales</div><div class="kpi-val">112</div><div class="accent-bar teal"></div></div>
+    <div class="kpi"><div class="kpi-label">Graines achetées</div><div class="kpi-val">794</div><div class="accent-bar amber"></div></div>
+    <div class="kpi"><div class="kpi-label">Valeur stock</div><div class="kpi-val">2 469<span class="unit">€</span></div><div class="accent-bar green"></div></div>
+    <div class="kpi"><div class="kpi-label">Prix moy/graine</div><div class="kpi-val">3.45<span class="unit">€</span></div><div class="accent-bar purple"></div></div>
+  </div>
+
+  <div class="card">
+    <div class="card-header"><div class="card-title"><span class="dot green"></span>Catalogue — Toutes variétés</div><div class="card-badge green">Extrait top 20</div></div>
+    <div class="scroll-content-lg">
+      <table class="data-table">
+        <thead><tr><th>Breeder</th><th>Variété</th><th>Croisement</th><th>Flo</th><th>Prix/g</th><th>Stock</th><th>Sexe</th></tr></thead>
+        <tbody>
+          <tr><td class="td-dim">[CW] NicoT</td><td>Holly Ivory</td><td class="td-dim" style="font-size:10px">Ivory Breath x Holly Grail Kush</td><td class="td-mono">55-65j</td><td class="td-dim">0€</td><td class="td-amber td-mono">23</td><td><span class="seed-sex reg">RÉG</span></td></tr>
+          <tr><td class="td-dim">[CW] XomaxSo</td><td>BubbleGourmandiz</td><td class="td-dim" style="font-size:10px">Bubblegum x Gourmandiz</td><td class="td-mono">60-65j</td><td class="td-mono">3.13€</td><td class="td-amber td-mono">16</td><td><span class="seed-sex reg">RÉG</span></td></tr>
+          <tr><td class="td-dim">[CW] XomaxSo</td><td>BubbleStrawberry</td><td class="td-dim" style="font-size:10px">Bubblegum x Strawberry Fields</td><td class="td-mono">56-63j</td><td class="td-mono">3.13€</td><td class="td-amber td-mono">16</td><td><span class="seed-sex reg">RÉG</span></td></tr>
+          <tr><td class="td-dim">AFC</td><td>Grande Gotti (F2)</td><td class="td-dim" style="font-size:10px">Gotti F1 x Gotti F2</td><td class="td-mono">58-63j</td><td class="td-mono">5.33€</td><td class="td-amber td-mono">15</td><td><span class="seed-sex reg">RÉG</span></td></tr>
+          <tr><td class="td-dim">AFC</td><td>Ivory Breath (F2 Rev)</td><td class="td-dim" style="font-size:10px">Blue Elephant x Purple Punch F4 x Jelly Breath</td><td class="td-mono">55-65j</td><td class="td-dim">0€</td><td class="td-amber td-mono">24</td><td><span class="seed-sex reg">RÉG</span></td></tr>
+          <tr><td class="td-dim">AFC</td><td>Ivory Breath (S2 Rev)</td><td class="td-dim" style="font-size:10px">Blue Elephant x Purple Punch F4 x Jelly Breath</td><td class="td-mono">55-65j</td><td class="td-dim">0€</td><td class="td-amber td-mono">18</td><td><span class="seed-sex fem">FÉM</span></td></tr>
+          <tr><td class="td-dim">Aristode Seed Co</td><td>Baie Rose (F2)</td><td class="td-dim" style="font-size:10px">Baie Rose#1 x Baie Rose#15</td><td class="td-mono">63-65j</td><td class="td-mono">2.59€</td><td class="td-amber td-mono">22</td><td><span class="seed-sex reg">RÉG</span></td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<!-- ==================== EXTRACTIONS ==================== -->
+<div class="section" id="sec-extractions">
+  <div class="topbar">
+    <div>
+      <div class="page-title">Extractions Rosin</div>
+      <div class="page-sub">Tracking complet · Presse 20T · Sacs 90–220µ</div>
+    </div>
+    <div class="topbar-right">
+      <button class="btn-primary">+ Nouvelle extraction</button>
+    </div>
+  </div>
+  <div class="kpi-row" style="grid-template-columns:repeat(5,1fr)">
+    <div class="kpi"><div class="kpi-label">Qté pressée 2026</div><div class="kpi-val">280<span class="unit">g</span></div><div class="accent-bar green"></div></div>
+    <div class="kpi"><div class="kpi-label">Rosin extrait</div><div class="kpi-val">45.74<span class="unit">g</span></div><div class="accent-bar teal"></div></div>
+    <div class="kpi"><div class="kpi-label">Ratio moyen</div><div class="kpi-val">16.4<span class="unit">%</span></div><div class="accent-bar amber"></div></div>
+    <div class="kpi"><div class="kpi-label">Ratio max (B-45)</div><div class="kpi-val">23.4<span class="unit">%</span></div><div class="accent-bar green"></div></div>
+    <div class="kpi"><div class="kpi-label">Sessions 2026</div><div class="kpi-val">14</div><div class="accent-bar purple"></div></div>
+  </div>
+
+  <div class="grid-65">
+    <div class="card">
+      <div class="card-header"><div class="card-title"><span class="dot green"></span>Log Extractions 2026</div></div>
+      <div class="scroll-content-lg">
+        <table class="data-table">
+          <thead><tr><th>Date</th><th>Variété</th><th>Âge</th><th>Maillage</th><th>Temp</th><th>Qté</th><th>Rosin</th><th>Ratio</th><th>Note</th></tr></thead>
+          <tbody>
+            <tr><td class="td-mono td-dim">03/01</td><td>Aloha OG x Frosty's PF</td><td class="td-mono">357j</td><td class="td-mono">90µ</td><td class="td-mono">85°</td><td class="td-mono">20.1g</td><td class="td-green">2.0g</td><td class="td-teal">9.95%</td><td class="td-dim">Cassante</td></tr>
+            <tr><td class="td-mono td-dim">06/01</td><td>Candy Dog</td><td class="td-mono">200j</td><td class="td-mono">90µ</td><td class="td-mono">85°</td><td class="td-mono">20.1g</td><td class="td-green">2.49g</td><td class="td-teal">12.4%</td><td class="td-dim">Parfaite</td></tr>
+            <tr><td class="td-mono td-dim">07/01</td><td><strong>B-45</strong></td><td class="td-mono">203j</td><td class="td-mono">90µ</td><td class="td-mono">85°</td><td class="td-mono">20.3g</td><td class="td-green"><strong>4.75g</strong></td><td style="color:var(--green);font-family:var(--mono)"><strong>23.4%</strong></td><td class="td-dim">Parfaite</td></tr>
+            <tr><td class="td-mono td-dim">07/01</td><td>Lemon T</td><td class="td-mono">346j</td><td class="td-mono">90µ</td><td class="td-mono">85°</td><td class="td-mono">22g</td><td class="td-green">3.17g</td><td class="td-teal">14.4%</td><td class="td-dim">Gluante/fluide</td></tr>
+            <tr><td class="td-mono td-dim">21/01</td><td>Purple Kush</td><td class="td-mono">367j</td><td class="td-mono">220µ</td><td class="td-mono">84°</td><td class="td-mono">22.4g</td><td class="td-green">3.44g</td><td class="td-teal">15.4%</td><td></td></tr>
+            <tr><td class="td-mono td-dim">21/01</td><td>Ivory Breath</td><td class="td-mono">217j</td><td class="td-mono">220µ</td><td class="td-mono">84°</td><td class="td-mono">20g</td><td class="td-green">1.93g</td><td class="td-teal">9.65%</td><td></td></tr>
+            <tr><td class="td-mono td-dim">28/01</td><td>Chemtex</td><td class="td-mono">224j</td><td class="td-mono">120µ</td><td class="td-mono">84°</td><td class="td-mono">20.4g</td><td class="td-green">3.66g</td><td class="td-teal">17.9%</td><td></td></tr>
+            <tr><td class="td-mono td-dim">04/02</td><td>B-45 Aptus</td><td class="td-mono">46j</td><td class="td-mono">90µ</td><td class="td-mono">84°</td><td class="td-mono">20.04g</td><td class="td-green">3.2g</td><td class="td-teal">15.97%</td><td class="td-dim">Bag explosé, butter parfaite</td></tr>
+            <tr><td class="td-mono td-dim">04/02</td><td>B-45 LSO</td><td class="td-mono">46j</td><td class="td-mono">90µ</td><td class="td-mono">84°</td><td class="td-mono">20.1g</td><td class="td-green">3.26g</td><td class="td-teal">16.22%</td><td class="td-dim">Bag explosé, butter parfaite</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-header"><div class="card-title"><span class="dot amber"></span>Classement Ratios 2026</div></div>
+      <div class="ratio-row">
+        <div class="ratio-rank">#1</div><div class="ratio-name"><strong>B-45</strong></div>
+        <div class="ratio-bar-wrap"><div class="prog-bar"><div class="prog-fill green" style="width:100%"></div></div></div>
+        <div class="ratio-val">23.4%</div>
+      </div>
+      <div class="ratio-row">
+        <div class="ratio-rank">#2</div><div class="ratio-name">B-45 LSO</div>
+        <div class="ratio-bar-wrap"><div class="prog-bar"><div class="prog-fill green" style="width:78%"></div></div></div>
+        <div class="ratio-val">18.3%</div>
+      </div>
+      <div class="ratio-row">
+        <div class="ratio-rank">#3</div><div class="ratio-name">Chemtex</div>
+        <div class="ratio-bar-wrap"><div class="prog-bar"><div class="prog-fill teal" style="width:77%"></div></div></div>
+        <div class="ratio-val">17.9%</div>
+      </div>
+      <div class="ratio-row">
+        <div class="ratio-rank">#4</div><div class="ratio-name">B-45 Aptus</div>
+        <div class="ratio-bar-wrap"><div class="prog-bar"><div class="prog-fill teal" style="width:76%"></div></div></div>
+        <div class="ratio-val">17.9%</div>
+      </div>
+      <div class="ratio-row">
+        <div class="ratio-rank">#5</div><div class="ratio-name">Purple Kush</div>
+        <div class="ratio-bar-wrap"><div class="prog-bar"><div class="prog-fill amber" style="width:66%"></div></div></div>
+        <div class="ratio-val">15.4%</div>
+      </div>
+      <div class="ratio-row">
+        <div class="ratio-rank">#6</div><div class="ratio-name">Lemon T</div>
+        <div class="ratio-bar-wrap"><div class="prog-bar"><div class="prog-fill amber" style="width:62%"></div></div></div>
+        <div class="ratio-val">14.4%</div>
+      </div>
+      <div class="ratio-row">
+        <div class="ratio-rank">#7</div><div class="ratio-name">Candy Dog</div>
+        <div class="ratio-bar-wrap"><div class="prog-bar"><div class="prog-fill amber" style="width:53%"></div></div></div>
+        <div class="ratio-val">12.4%</div>
+      </div>
+      <div class="ratio-row">
+        <div class="ratio-rank">#8</div><div class="ratio-name">Ivory Breath</div>
+        <div class="ratio-bar-wrap"><div class="prog-bar"><div class="prog-fill red" style="width:41%"></div></div></div>
+        <div class="ratio-val">9.65%</div>
+      </div>
+      <div class="divider"></div>
+      <div class="nota">🏆 B-45 confirme ses performances exceptionnelles avec 23.4% de ratio — meilleur résultat de l'historique.</div>
+    </div>
+  </div>
+</div>
+
+<!-- ==================== HISTORIQUE ==================== -->
+<div class="section" id="sec-historique">
+  <div class="topbar">
+    <div>
+      <div class="page-title">Historique Global</div>
+      <div class="page-sub">Depuis 2015 · 38 sessions · 6 495g produits</div>
+    </div>
+  </div>
+  <div class="kpi-row" style="grid-template-columns:repeat(4,1fr)">
+    <div class="kpi"><div class="kpi-label">Qté totale</div><div class="kpi-val">6 495<span class="unit">g</span></div><div class="accent-bar green"></div></div>
+    <div class="kpi"><div class="kpi-label">Qté moy/session</div><div class="kpi-val">290<span class="unit">g</span></div><div class="accent-bar teal"></div></div>
+    <div class="kpi"><div class="kpi-label">Durée moy</div><div class="kpi-val">113<span class="unit">j</span></div><div class="accent-bar amber"></div></div>
+    <div class="kpi"><div class="kpi-label">Cout graine moy</div><div class="kpi-val">20.2<span class="unit">€</span></div><div class="accent-bar purple"></div></div>
+  </div>
+  <div class="card">
+    <div class="card-header"><div class="card-title"><span class="dot green"></span>Toutes sessions</div><div class="card-badge green">38 cycles</div></div>
+    <div class="scroll-content-lg">
+      <table class="data-table">
+        <thead><tr><th>#</th><th>Variété</th><th>Début</th><th>Fin</th><th>Durée</th><th>Tente</th><th>Lampe</th><th>Engrais</th><th>Qté</th><th>g/W</th></tr></thead>
+        <tbody>
+          <tr><td class="td-mono td-dim">1</td><td>Master Kush</td><td class="td-dim">12/09/15</td><td class="td-dim">11/12/15</td><td class="td-mono">90j</td><td class="td-dim">100x100</td><td><span class="hist-lamp" style="background:rgba(255,171,0,0.1);color:var(--amber);border:1px solid rgba(255,171,0,0.2)">HPS</span></td><td class="td-dim">Aptus/Hydro</td><td class="td-green">187g</td><td class="td-mono">0.312</td></tr>
+          <tr><td class="td-mono td-dim">2</td><td>Master Kush</td><td class="td-dim">27/03/16</td><td class="td-dim">18/06/16</td><td class="td-mono">83j</td><td class="td-dim">100x100</td><td><span class="hist-lamp" style="background:rgba(255,171,0,0.1);color:var(--amber);border:1px solid rgba(255,171,0,0.2)">HPS</span></td><td class="td-dim">Aptus/Hydro</td><td class="td-green">232g</td><td class="td-mono">0.387</td></tr>
+          <tr><td class="td-mono td-dim">3</td><td>Master Kush + White Skunk</td><td class="td-dim">15/08/16</td><td class="td-dim">15/11/16</td><td class="td-mono">92j</td><td class="td-dim">100x100</td><td><span class="hist-lamp" style="background:rgba(255,171,0,0.1);color:var(--amber);border:1px solid rgba(255,171,0,0.2)">HPS</span></td><td class="td-dim">Aptus/Hydro</td><td class="td-green">363g</td><td class="td-mono">0.605</td></tr>
+          <tr><td class="td-mono td-dim">4</td><td>Northern Light</td><td class="td-dim">25/03/17</td><td class="td-dim">09/06/17</td><td class="td-mono">76j</td><td class="td-dim">100x100</td><td><span class="hist-lamp" style="background:rgba(255,171,0,0.1);color:var(--amber);border:1px solid rgba(255,171,0,0.2)">HPS</span></td><td class="td-dim">Aptus/Hydro</td><td class="td-green">205g</td><td class="td-mono">0.342</td></tr>
+          <tr><td class="td-mono td-dim">5</td><td>Northern Light</td><td class="td-dim">25/08/17</td><td class="td-dim">25/11/17</td><td class="td-mono">92j</td><td class="td-dim">100x100</td><td><span class="hist-lamp" style="background:rgba(255,171,0,0.1);color:var(--amber);border:1px solid rgba(255,171,0,0.2)">HPS</span></td><td class="td-dim">Aptus/Hydro</td><td class="td-green">311g</td><td class="td-mono">0.518</td></tr>
+          <tr><td class="td-mono td-dim">6</td><td>Northern Light</td><td class="td-dim">25/05/18</td><td class="td-dim">25/08/18</td><td class="td-mono">92j</td><td class="td-dim">100x100</td><td><span class="hist-lamp" style="background:rgba(255,171,0,0.1);color:var(--amber);border:1px solid rgba(255,171,0,0.2)">HPS</span></td><td class="td-dim">Aptus/Hydro</td><td class="td-green">330g</td><td class="td-mono">0.550</td></tr>
+          <tr><td class="td-mono td-dim">7</td><td>Northern Light (NFT)</td><td class="td-dim">27/10/18</td><td class="td-dim">15/02/19</td><td class="td-mono">111j</td><td class="td-dim">100x100</td><td><span class="hist-lamp" style="background:rgba(255,171,0,0.1);color:var(--amber);border:1px solid rgba(255,171,0,0.2)">HPS</span></td><td class="td-dim">Aptus/Hydro</td><td class="td-green">280g</td><td class="td-mono">0.467</td></tr>
+          <tr><td class="td-mono td-dim">8</td><td>Northern Light (NFT)</td><td class="td-dim">11/04/19</td><td class="td-dim">04/08/19</td><td class="td-mono">115j</td><td class="td-dim">100x100</td><td><span class="hist-lamp" style="background:rgba(255,171,0,0.1);color:var(--amber);border:1px solid rgba(255,171,0,0.2)">HPS</span></td><td class="td-dim">Aptus/Hydro</td><td class="td-green">115g</td><td class="td-mono">0.192</td></tr>
+          <tr><td class="td-mono td-dim">37</td><td>B-45 + Gorilla Zkittlez + Ivory Breath</td><td class="td-dim">01/2025</td><td class="td-dim">06/2025</td><td class="td-mono">136j</td><td class="td-dim">120x120</td><td><span class="hist-lamp">LED</span></td><td class="td-dim">APTUS</td><td class="td-green">487g</td><td class="td-mono">0.81</td></tr>
+          <tr><td class="td-mono td-dim">38</td><td>B-45 (3) + Chemtex (3) + Candy Dog (3)</td><td class="td-dim">06/2025</td><td class="td-dim">—</td><td class="td-mono">En cours</td><td class="td-dim">120x120</td><td><span class="hist-lamp">LED</span></td><td class="td-dim">APTUS</td><td class="td-green">—</td><td class="td-mono">—</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<!-- ==================== BREEDING ==================== -->
+<div class="section" id="sec-breeding">
+  <div class="topbar">
+    <div>
+      <div class="page-title">Module Breeding</div>
+      <div class="page-sub">Généalogie & croisements · Sélection phénos</div>
+    </div>
+    <div class="topbar-right">
+      <button class="btn-primary">+ Nouveau croisement</button>
+    </div>
+  </div>
+  <div class="nota" style="margin-bottom:16px">🧬 Module de traçabilité génétique — Visualisez l'arbre généalogique complet de chaque variété et planifiez vos futurs croisements père/mère.</div>
+
+  <div class="grid-2">
+    <div>
+      <div class="breed-card">
+        <div class="breed-var">Ivory Breath</div>
+        <div class="breed-cross">AFC · Blue Elephant × Purple Punch F4 × Jelly Breath</div>
+        <div class="breed-tree">
+          <div class="breed-level-label">Parents</div>
+          <div class="breed-level">
+            <div class="breed-node">Jelly Breath (Bx)</div>
+            <div class="breed-node">Purple Punch</div>
+          </div>
+          <div class="breed-level-label" style="margin-top:6px">Grands-Parents</div>
+          <div class="breed-level">
+            <div class="breed-node">Do-Si-Dos</div>
+            <div class="breed-node">Mendo Breath</div>
+            <div class="breed-node">Grand Daddy Purple</div>
+          </div>
+          <div class="breed-level-label" style="margin-top:6px">Arrière GP</div>
+          <div class="breed-level">
+            <div class="breed-node">Face Off OG BX1</div>
+            <div class="breed-node">OGKB</div>
+            <div class="breed-node">Mendo Montage</div>
+            <div class="breed-node">Big Bud</div>
+            <div class="breed-node">Purple Urkle</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="breed-card">
+        <div class="breed-var">BubbleGourmandiz <span style="font-size:10px;color:var(--green);font-family:var(--mono)">[CW]</span></div>
+        <div class="breed-cross">XomaxSo · Bubblegum × Gourmandiz</div>
+        <div class="breed-tree">
+          <div class="breed-level-label">Parents</div>
+          <div class="breed-level">
+            <div class="breed-node">Bubblegum</div>
+            <div class="breed-node">Gourmandiz</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="breed-card">
+        <div class="breed-var">BubbleStrawberry <span style="font-size:10px;color:var(--green);font-family:var(--mono)">[CW]</span></div>
+        <div class="breed-cross">XomaxSo · Bubblegum × Strawberry Fields</div>
+        <div class="breed-tree">
+          <div class="breed-level-label">Parents</div>
+          <div class="breed-level">
+            <div class="breed-node">Bubblegum</div>
+            <div class="breed-node">Strawberry Fields</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div>
+      <div class="card">
+        <div class="card-header"><div class="card-title"><span class="dot purple"></span>Planner Croisements</div></div>
+        <table class="data-table">
+          <thead><tr><th>Père</th><th>Mère</th><th>Objectif</th><th>Statut</th></tr></thead>
+          <tbody>
+            <tr><td>B-45 (RÉG)</td><td>Ivory Breath (RÉG)</td><td class="td-dim">Rosin + Arôme</td><td><span class="phase veg">Planifié</span></td></tr>
+            <tr><td>Baie Rose F2</td><td>Candy Dog</td><td class="td-dim">Fruité sucré</td><td><span class="phase veg">Planifié</span></td></tr>
+            <tr><td>Grande Gotti F2</td><td>B-45</td><td class="td-dim">Potency</td><td><span class="phase flo">En cours</span></td></tr>
+          </tbody>
+        </table>
+        <div class="divider"></div>
+        <div class="card-title" style="margin-bottom:10px"><span class="dot amber"></span>Phénos sélectionnés</div>
+        <div>
+          <div class="tag">B-45 — Phéno #3 (Rosin champion)</div>
+          <div class="tag">Chemtex — Phéno #2 (structure)</div>
+          <div class="tag">Candy Dog — Phéno #2 (arôme)</div>
+          <div class="tag">Ivory Breath fem — sélection mère</div>
+          <div class="tag">Grande Gotti F2 — père potentiel</div>
+        </div>
+      </div>
+      <div class="card" style="margin-top:0">
+        <div class="card-header"><div class="card-title"><span class="dot green"></span>Stats Sélection</div></div>
+        <div class="stat-item"><span class="stat-label">Variétés régulières</span><span class="stat-val">479 graines</span></div>
+        <div class="stat-item"><span class="stat-label">Breeders CW (custom)</span><span class="stat-val green">3 breeders</span></div>
+        <div class="stat-item"><span class="stat-label">Croisements planifiés</span><span class="stat-val amber">3</span></div>
+        <div class="stat-item"><span class="stat-label">Phénos en observation</span><span class="stat-val">5</span></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ==================== MATERIEL ==================== -->
+<div class="section" id="sec-materiel">
+  <div class="topbar">
+    <div>
+      <div class="page-title">Matériel</div>
+      <div class="page-sub">Suivi équipements · Age · État · Coût total 1 849€</div>
+    </div>
+    <div class="topbar-right">
+      <button class="btn-primary">+ Ajouter équipement</button>
+    </div>
+  </div>
+  <div class="card">
+    <div class="card-header"><div class="card-title"><span class="dot teal"></span>Inventaire Matériel</div><div class="card-badge teal">Total : 1 849€</div></div>
+    <div class="scroll-content-lg">
+      <table class="data-table">
+        <thead><tr><th>État</th><th>Catégorie</th><th>Équipement</th><th>Qté</th><th>Date achat</th><th>Age</th><th>Prix unitaire</th><th>Caractéristiques</th></tr></thead>
+        <tbody>
+          <tr>
+            <td><div class="mat-state good"></div></td>
+            <td class="td-dim">Lampes</td>
+            <td>Cresciences "The Frugal Four"</td>
+            <td class="td-mono">1</td>
+            <td class="td-dim">Jan 2022</td>
+            <td class="td-mono td-dim">4.1 ans</td>
+            <td class="td-amber">610€</td>
+            <td class="td-dim">440W</td>
+          </tr>
+          <tr>
+            <td><div class="mat-state good"></div></td>
+            <td class="td-dim">Lampes</td>
+            <td>Cresciences FluxStrip Cspec Enhanced+</td>
+            <td class="td-mono">4</td>
+            <td class="td-dim">Jan 2025</td>
+            <td class="td-mono td-dim">1.1 ans</td>
+            <td class="td-amber">280€</td>
+            <td class="td-dim">4x150W</td>
+          </tr>
+          <tr>
+            <td><div class="mat-state warn"></div></td>
+            <td class="td-dim">Lampes</td>
+            <td>Crescience FluxShield 300</td>
+            <td class="td-mono">1</td>
+            <td class="td-dim">Jan 2024</td>
+            <td class="td-mono td-dim">2.1 ans</td>
+            <td class="td-dim">—</td>
+            <td class="td-dim">110W</td>
+          </tr>
+          <tr>
+            <td><div class="mat-state warn"></div></td>
+            <td class="td-dim">Lampes</td>
+            <td>MarsHydro SP150</td>
+            <td class="td-mono">1</td>
+            <td class="td-dim">Fév 2023</td>
+            <td class="td-mono td-dim">3.0 ans</td>
+            <td class="td-dim">—</td>
+            <td class="td-dim">150W</td>
+          </tr>
+          <tr>
+            <td><div class="mat-state old"></div></td>
+            <td class="td-dim">Lampes</td>
+            <td>StarLite Néons 110W (2x55W)</td>
+            <td class="td-mono">1</td>
+            <td class="td-dim">Mai 2022</td>
+            <td class="td-mono td-dim">3.8 ans</td>
+            <td class="td-dim">—</td>
+            <td class="td-dim">110W</td>
+          </tr>
+          <tr>
+            <td><div class="mat-state warn"></div></td>
+            <td class="td-dim">Lampes</td>
+            <td>Advanced Star Projecteur 100W LED</td>
+            <td class="td-mono">1</td>
+            <td class="td-dim">Nov 2021</td>
+            <td class="td-mono td-dim">4.3 ans</td>
+            <td class="td-amber">29€</td>
+            <td class="td-dim">100W 6500K</td>
+          </tr>
+          <tr>
+            <td><div class="mat-state good"></div></td>
+            <td class="td-dim">Pots</td>
+            <td>Root Pouch 3.8L</td>
+            <td class="td-mono">4</td>
+            <td class="td-dim">—</td>
+            <td class="td-dim">—</td>
+            <td class="td-dim">—</td>
+            <td class="td-dim">Fabric pot</td>
+          </tr>
+          <tr>
+            <td><div class="mat-state good"></div></td>
+            <td class="td-dim">Pots</td>
+            <td>Root Pouch 8L</td>
+            <td class="td-mono">6+2</td>
+            <td class="td-dim">Jun 2021</td>
+            <td class="td-mono td-dim">4.7 ans</td>
+            <td class="td-amber">4.08€/u</td>
+            <td class="td-dim">Fabric pot</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="divider"></div>
+    <div style="display:flex;gap:16px;align-items:center">
+      <div style="display:flex;align-items:center;gap:6px"><div class="mat-state good"></div><span style="font-size:11px;color:var(--text2)">Bon état (&lt;2 ans)</span></div>
+      <div style="display:flex;align-items:center;gap:6px"><div class="mat-state warn"></div><span style="font-size:11px;color:var(--text2)">Surveillance (2-4 ans)</span></div>
+      <div style="display:flex;align-items:center;gap:6px"><div class="mat-state old"></div><span style="font-size:11px;color:var(--text2)">À remplacer (&gt;4 ans)</span></div>
+    </div>
+  </div>
+</div>
+
+<!-- ==================== RENTABILITE ==================== -->
+<div class="section" id="sec-rentabilite">
+  <div class="topbar">
+    <div>
+      <div class="page-title">Rentabilité</div>
+      <div class="page-sub">Analyse coût par gramme · Évolution historique</div>
+    </div>
+  </div>
+  <div class="kpi-row" style="grid-template-columns:repeat(4,1fr)">
+    <div class="kpi"><div class="kpi-label">Moy qté/session</div><div class="kpi-val">285<span class="unit">g</span></div><div class="accent-bar green"></div></div>
+    <div class="kpi"><div class="kpi-label">Coût moy/g global</div><div class="kpi-val">1.78<span class="unit">€/g</span></div><div class="accent-bar amber"></div></div>
+    <div class="kpi"><div class="kpi-label">Coût/g APTUS 300g</div><div class="kpi-val">1.29<span class="unit">€/g</span></div><div class="accent-bar teal"></div></div>
+    <div class="kpi"><div class="kpi-label">Coût/g Demetearth</div><div class="kpi-val">1.70<span class="unit">€/g</span></div><div class="accent-bar purple"></div></div>
+  </div>
+  <div class="grid-2">
+    <div class="card">
+      <div class="card-header"><div class="card-title"><span class="dot green"></span>Coût au gramme par session</div></div>
+      <div class="scroll-content">
+        <table class="data-table">
+          <thead><tr><th>#</th><th>Qté</th><th>€/g</th><th>Lampe</th></tr></thead>
+          <tbody>
+            <tr><td class="td-mono td-dim">1</td><td class="td-mono">187g</td><td class="td-amber">2.41€</td><td><span class="hist-lamp" style="background:rgba(255,171,0,0.1);color:var(--amber);border:1px solid rgba(255,171,0,0.2)">HPS</span></td></tr>
+            <tr><td class="td-mono td-dim">2</td><td class="td-mono">232g</td><td class="td-amber">1.94€</td><td><span class="hist-lamp" style="background:rgba(255,171,0,0.1);color:var(--amber);border:1px solid rgba(255,171,0,0.2)">HPS</span></td></tr>
+            <tr><td class="td-mono td-dim">3</td><td class="td-mono">363g</td><td class="td-green">1.24€</td><td><span class="hist-lamp" style="background:rgba(255,171,0,0.1);color:var(--amber);border:1px solid rgba(255,171,0,0.2)">HPS</span></td></tr>
+            <tr><td class="td-mono td-dim">4</td><td class="td-mono">205g</td><td class="td-amber">2.20€</td><td><span class="hist-lamp" style="background:rgba(255,171,0,0.1);color:var(--amber);border:1px solid rgba(255,171,0,0.2)">HPS</span></td></tr>
+            <tr><td class="td-mono td-dim">5</td><td class="td-mono">311g</td><td class="td-green">1.45€</td><td><span class="hist-lamp" style="background:rgba(255,171,0,0.1);color:var(--amber);border:1px solid rgba(255,171,0,0.2)">HPS</span></td></tr>
+            <tr><td class="td-mono td-dim">6</td><td class="td-mono">330g</td><td class="td-green">1.37€</td><td><span class="hist-lamp" style="background:rgba(255,171,0,0.1);color:var(--amber);border:1px solid rgba(255,171,0,0.2)">HPS</span></td></tr>
+            <tr><td class="td-mono td-dim">7</td><td class="td-mono">280g</td><td class="td-amber">1.61€</td><td><span class="hist-lamp" style="background:rgba(255,171,0,0.1);color:var(--amber);border:1px solid rgba(255,171,0,0.2)">HPS</span></td></tr>
+            <tr><td class="td-mono td-dim">8</td><td class="td-mono">115g</td><td class="td-red" style="color:var(--red)">3.92€</td><td><span class="hist-lamp" style="background:rgba(255,171,0,0.1);color:var(--amber);border:1px solid rgba(255,171,0,0.2)">HPS</span></td></tr>
+            <tr><td class="td-mono td-dim">9</td><td class="td-mono">150g</td><td class="td-amber">3.01€</td><td><span class="hist-lamp" style="background:rgba(255,171,0,0.1);color:var(--amber);border:1px solid rgba(255,171,0,0.2)">HPS</span></td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-header"><div class="card-title"><span class="dot amber"></span>Coût APTUS selon quantité</div></div>
+      <table class="data-table">
+        <thead><tr><th>Qté produite</th><th>€/g APTUS</th><th>€/g Demeter</th></tr></thead>
+        <tbody>
+          <tr><td class="td-mono">100g</td><td class="td-red" style="color:var(--red)">3.88€</td><td class="td-red" style="color:var(--red)">5.11€</td></tr>
+          <tr><td class="td-mono">200g</td><td class="td-amber">1.94€</td><td class="td-amber">2.56€</td></tr>
+          <tr><td class="td-mono">250g</td><td class="td-amber">1.55€</td><td class="td-amber">2.04€</td></tr>
+          <tr><td class="td-mono"><strong>300g</strong></td><td class="td-green"><strong>1.29€</strong></td><td class="td-amber">1.70€</td></tr>
+          <tr><td class="td-mono">350g</td><td class="td-green">1.11€</td><td class="td-green">1.46€</td></tr>
+        </tbody>
+      </table>
+      <div class="divider"></div>
+      <div class="nota">💡 Le seuil de 300g/session représente l'optimum APTUS. Vos sessions LED récentes (487g) génèrent un coût/g parmi les plus bas de votre historique.</div>
+    </div>
+  </div>
+</div>
+
+</main>
+</div>
+
+<script>
+function showSection(id) {
+  document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+  document.getElementById('sec-' + id).classList.add('active');
+  event.currentTarget.classList.add('active');
+}
+
+// Chart tooltip
+document.querySelectorAll('.chart-bar-wrap').forEach(wrap => {
+  const tip = document.getElementById('chart-tooltip');
+  wrap.addEventListener('mouseenter', function(e) {
+    tip.textContent = this.dataset.tip;
+    tip.style.display = 'block';
+    const rect = this.getBoundingClientRect();
+    const containerRect = this.closest('#chart-container').getBoundingClientRect();
+    tip.style.left = (rect.left - containerRect.left + rect.width/2) + 'px';
+  });
+  wrap.addEventListener('mouseleave', () => { tip.style.display = 'none'; });
+});
+</script>
+</body>
+</html>
